@@ -1,0 +1,642 @@
+/* ===========================================================================
+   Piezas del sistema visual de Nexus (diseno-gestor.pen, «Guía de estilo»).
+
+   Prefijo `nx-` para que no choquen con las clases heredadas de _base.scss.
+   Las pantallas nuevas se arman con estas piezas; las antiguas se pasan a
+   ellas a medida que se rediseñan.
+   =========================================================================== */
+
+/* ---- Encabezado de pantalla --------------------------------------------- */
+
+.nx-page {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nx-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 16px;
+}
+
+.nx-page-head__text {
+  display: grid;
+  flex: 1 1 360px;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nx-eyebrow {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.nx-page-head h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.nx-page-head__sub {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.nx-page-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ---- Botones ------------------------------------------------------------ */
+
+.nx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none !important;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nx-btn app-icon {
+  color: var(--text-soft);
+}
+
+.nx-btn:not(:disabled):hover {
+  background: var(--surface-soft);
+}
+
+.nx-btn--primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.nx-btn--primary app-icon {
+  color: currentColor;
+}
+
+.nx-btn--primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--primary) 88%, #000000);
+}
+
+.nx-btn--sm {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+.nx-btn--danger {
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
+  color: var(--danger);
+}
+
+.nx-btn--danger app-icon {
+  color: currentColor;
+}
+
+.nx-btn:focus-visible,
+.nx-icon-btn:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.nx-icon-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-soft);
+}
+
+.nx-icon-btn:hover {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.nx-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---- Chips de estado ---------------------------------------------------- */
+
+.nx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.nx-chip::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
+}
+
+.nx-chip--ok {
+  background: var(--badge-success-bg);
+  color: var(--success);
+}
+
+.nx-chip--warn {
+  background: var(--badge-warning-bg);
+  color: var(--warning);
+}
+
+.nx-chip--info {
+  background: var(--badge-info-bg);
+  color: var(--info);
+}
+
+.nx-chip--bad {
+  background: var(--badge-danger-bg);
+  color: var(--danger);
+}
+
+/* ---- Tarjetas y avisos -------------------------------------------------- */
+
+.nx-card {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.nx-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--badge-warning-bg);
+  color: var(--warning);
+  font-size: 13.5px;
+}
+
+.nx-notice app-icon {
+  flex: none;
+}
+
+.nx-notice span {
+  flex: 1;
+  color: var(--text);
+}
+
+.nx-notice--info {
+  background: var(--badge-info-bg);
+  color: var(--info);
+}
+
+.nx-notice--warn {
+  background: var(--badge-warning-bg);
+  color: var(--warning);
+}
+
+.nx-notice--ok {
+  background: var(--badge-success-bg);
+  color: var(--success);
+}
+
+.nx-tile {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+}
+
+.nx-tile small {
+  color: var(--text-soft);
+  font-size: 12px;
+}
+
+.nx-tile strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.nx-mono {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+/* ---- Campos de formulario ----------------------------------------------- */
+
+.nx-form {
+  display: grid;
+  gap: 16px;
+}
+
+.nx-form__section {
+  display: grid;
+  gap: 12px;
+}
+
+.nx-form__title {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.nx-form__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.nx-field {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.nx-field > span {
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.nx-field > small {
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.nx-field input,
+.nx-field select,
+.nx-field textarea {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: var(--surface);
+  color: var(--text);
+  font-size: 13.5px;
+}
+
+.nx-field textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.nx-field input:focus,
+.nx-field select:focus,
+.nx-field textarea:focus {
+  border-color: var(--primary);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.nx-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.nx-check input[type='checkbox'] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: var(--primary);
+}
+
+.nx-check strong {
+  display: block;
+  color: var(--text);
+  font-size: 13.5px;
+}
+
+.nx-check small {
+  color: var(--text-soft);
+  font-size: 12.5px;
+}
+
+.nx-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--badge-danger-bg);
+  color: var(--danger);
+  font-size: 13px;
+}
+
+/* ---- Diálogo (shared/dialog) -------------------------------------------- */
+
+.nx-dialog-backdrop {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(15 26 21 / 40%);
+}
+
+.nx-dialog {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  max-height: calc(var(--alto-pantalla) - 32px);
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  outline: none;
+}
+
+.nx-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.nx-dialog__head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.nx-dialog__head h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.nx-dialog__head p {
+  margin: 2px 0 0;
+  color: var(--text-soft);
+  font-size: 12.5px;
+}
+
+.nx-dialog__body {
+  padding: 20px 24px;
+  overflow-y: auto;
+}
+
+.nx-dialog__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-soft);
+}
+
+.nx-dialog__foot:empty {
+  display: none;
+}
+
+.nx-dialog__foot .nx-spacer {
+  flex: 1;
+}
+
+/* ---- Píldoras de la tabla de plazos (TR, EL, PR) ------------------------- */
+
+.nx-fase {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--slate-tint);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nx-fase b {
+  color: var(--slate);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.nx-fase--el {
+  background: var(--badge-danger-bg);
+}
+
+.nx-fase--el b {
+  color: var(--danger);
+}
+
+.nx-fase--pr {
+  background: var(--nav-bg-start);
+}
+
+.nx-fase--pr b {
+  color: var(--accent);
+}
+
+.nx-fase--vacia {
+  padding-inline: 0;
+  background: none;
+  color: var(--text-faint);
+}
+
+/* ---- Pestañas ------------------------------------------------------------ */
+
+.nx-tabs {
+  display: flex;
+  gap: 22px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
+}
+
+.nx-tabs button {
+  margin-bottom: -1px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--text-soft);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nx-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--primary);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.nx-tabs button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ---- Interruptor ---------------------------------------------------------- */
+
+.nx-switch {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--border);
+  appearance: none;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.nx-switch::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
+  content: '';
+  transition: transform 0.15s ease;
+}
+
+.nx-switch:checked {
+  background: var(--primary);
+}
+
+.nx-switch:checked::after {
+  transform: translateX(16px);
+}
+
+.nx-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.nx-switch:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Opción (radio) en toda la app: sin esto hereda el ancho completo y la
+   altura de los campos de texto y se dibuja como un círculo enorme. */
+input[type='radio'] {
+  flex: none;
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
+  min-height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+/* Casilla dibujada a mano en toda la app (diseño: borde fino sin marcar,
+   verde con visto al marcar). El control nativo con `accent-color` salía casi
+   negro. Para un caso destructivo se cambia `--check-color` (rojo). */
+input[type='checkbox']:not([role='switch']) {
+  --check-color: var(--primary);
+
+  display: inline-grid;
+  flex: none;
+  box-sizing: border-box;
+  place-items: center;
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--border-strong, #c9d1cc);
+  border-radius: 5px;
+  background: var(--surface);
+  appearance: none;
+  cursor: pointer;
+}
+
+input[type='checkbox']:not([role='switch']):checked {
+  border-color: var(--check-color);
+  background: var(--check-color);
+}
+
+input[type='checkbox']:not([role='switch']):checked::after {
+  width: 9px;
+  height: 5px;
+  border: 2px solid #fff;
+  border-top: 0;
+  border-right: 0;
+  content: '';
+  transform: translateY(-1px) rotate(-45deg);
+}
+
+input[type='checkbox']:not([role='switch']):focus {
+  box-shadow: none;
+}
+
+input[type='checkbox']:not([role='switch']):disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+input[type='checkbox']:not([role='switch']):focus-visible {
+  outline: 2px solid var(--check-color);
+  outline-offset: 2px;
+}

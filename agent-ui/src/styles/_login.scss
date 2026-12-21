@@ -1,0 +1,304 @@
+/* ===========================================================================
+   Pantallas de inicio de sesión (shared/login-layout): panel de marca verde a
+   la izquierda y formulario a la derecha (diseno-gestor.pen, «Login de
+   empresa» y «Login consola de plataforma»). Global y no del componente
+   porque el formulario llega proyectado desde cada pantalla de login.
+   =========================================================================== */
+/* Pantalla de marca fija, previa a saber qué tema prefiere la persona:
+   los tokens se fijan en claro aquí para que un data-theme oscuro de una
+   sesión anterior no la deje ilegible. */
+.login-shell {
+  --surface: #ffffff;
+  --surface-soft: #f7f8f7;
+  --text: #0f1a15;
+  --text-soft: #56655e;
+  --text-faint: #8c9892;
+  --border: #e4e8e5;
+  display: grid;
+  grid-template-columns: minmax(0, 600px) minmax(0, 1fr);
+  min-height: var(--alto-pantalla);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.login-brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2.5rem;
+  padding: 48px 56px;
+  background: linear-gradient(200deg, var(--nav-bg-start) 0%, color-mix(in srgb, var(--nav-bg-start) 72%, #000000) 100%);
+  color: #ffffff;
+}
+
+.login-brand__mark {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.login-brand__mark span {
+  margin-left: 0.4rem;
+  color: #9db8aa;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.login-brand__pitch {
+  display: grid;
+  gap: 18px;
+  max-width: 470px;
+}
+
+.login-brand__eyebrow {
+  margin: 0;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.login-brand h1 {
+  margin: 0;
+  font-size: clamp(2rem, 3.4vw, 2.7rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.login-brand__pitch > p:not(.login-brand__eyebrow) {
+  margin: 0;
+  color: #b9cfc3;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.login-brand__points {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 0 0;
+  list-style: none;
+  color: #dce7e1;
+  font-size: 14px;
+}
+
+.login-brand__points li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.login-brand__points li > span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 8%);
+  color: var(--accent);
+}
+
+.login-brand__foot {
+  color: #6f9483;
+  font-size: 12px;
+}
+
+.login-card {
+  display: grid;
+  place-items: center;
+  padding: 2rem 1.5rem;
+}
+
+.login-card__box {
+  display: grid;
+  gap: 20px;
+  width: min(400px, 100%);
+}
+
+.login-header h2 {
+  margin: 0 0 6px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.login-header p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+.login-company {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-soft);
+}
+
+.login-company__logo {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.login-company__logo img {
+  max-width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.login-company__host {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-soft);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.login-card form {
+  display: grid;
+  gap: 20px;
+}
+
+.login-card .form-group {
+  display: grid;
+  gap: 7px;
+}
+
+.login-card .form-group label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.login-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 6px 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text-faint);
+}
+
+.login-input:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.login-input input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.login-input input::placeholder {
+  color: var(--text-faint);
+}
+
+.login-card .password-toggle {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-faint);
+}
+
+.login-card .password-toggle:hover {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.login-card .field-error {
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.login-error {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+  border-radius: 9px;
+  background: var(--badge-danger-bg);
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.login-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.login-button:not(:disabled):hover {
+  background: color-mix(in srgb, var(--primary) 88%, #000000);
+}
+
+.login-security {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+@media (width <= 900px) {
+  .login-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .login-brand {
+    gap: 1.25rem;
+    padding: 24px 20px;
+  }
+  .login-brand__pitch > p:not(.login-brand__eyebrow),
+  .login-brand__points,
+  .login-brand__foot {
+    display: none;
+  }
+  .login-brand h1 {
+    font-size: 1.6rem;
+  }
+}
+
+.login-alt {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.login-alt a {
+  color: var(--primary);
+  font-weight: 600;
+}

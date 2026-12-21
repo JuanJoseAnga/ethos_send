@@ -1,0 +1,472 @@
+/* ===========================================================================
+   Carcasa de Nexus (shared/shell/app-shell.component.ts)
+
+   Medidas tomadas de diseno-gestor.pen («DS · Barra superior» y
+   «DS · Barra lateral»): barra superior de 64 px blanca de lado a lado, con
+   el logo de la empresa en un recuadro de 256 px; debajo, la barra lateral
+   verde de 256 px y el contenido con 28 × 32 px de relleno.
+
+   Los tamaños van en px a propósito: la barra lateral tiene que medir lo
+   mismo que el recuadro del logo para que las dos columnas coincidan, y el
+   `html { font-size: 15px }` de _base.scss los movería si fueran rem.
+   =========================================================================== */
+
+:root {
+  --shell-top: 54px;
+  --shell-nav: 232px;
+  --shell-nav-collapsed: 72px;
+  --content-pad-y: 20px;
+  --content-pad-x: 24px;
+  /* Tonos de la barra lateral: claros sobre el verde, sin depender del tema. */
+  --nav-text: #dce7e1;
+  --nav-icon: #a6c0b3;
+  --nav-label: #6f9483;
+  --nav-muted: #7fa393;
+  --nav-hover: rgb(255 255 255 / 6%);
+  --nav-active: rgb(255 255 255 / 8%);
+  --nav-line: rgb(255 255 255 / 10%);
+}
+
+app-shell {
+  display: block;
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 200;
+  top: -3rem;
+  left: 0.75rem;
+  padding: 0.6rem 1rem;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+  text-decoration: none;
+  transition: top 150ms ease;
+}
+
+.skip-link:focus-visible {
+  top: 0;
+}
+
+.console-shell {
+  min-height: var(--alto-pantalla);
+  background: var(--page-bg);
+}
+
+/* ---- Barra superior ---------------------------------------------------- */
+
+.console-topbar {
+  position: fixed;
+  z-index: 55;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  height: var(--shell-top);
+  padding-right: 28px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.console-topbar__brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: var(--shell-nav);
+  height: 100%;
+  padding: 8px 18px;
+  border-right: 1px solid var(--border);
+}
+
+.console-topbar__tools {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding-left: 28px;
+}
+
+.console-topbar__spacer {
+  flex: 1;
+}
+
+.console-topbar__divider {
+  width: 1px;
+  height: 28px;
+  background: var(--border);
+}
+
+.console-menu-toggle {
+  display: none;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-left: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-soft);
+}
+
+.console-menu-toggle:hover {
+  background: var(--surface-soft);
+}
+
+/* Logo de la empresa: ancho, ocupa el recuadro; cuadrado o sin logo, va a
+   la izquierda con el nombre al lado («Marca dinámica» en el diseño). */
+.shell-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.shell-brand img {
+  display: block;
+  max-width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.shell-brand__initials {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--primary-dark);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.shell-brand__name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+}
+
+/* Búsqueda de la barra superior */
+.shell-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(420px, 100%);
+  height: 34px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-soft);
+  color: var(--text-faint);
+}
+
+.shell-search:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.shell-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 13.5px;
+}
+
+.shell-search input::placeholder {
+  color: var(--text-faint);
+}
+
+.shell-search kbd {
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text-soft);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+/* ---- Barra lateral ----------------------------------------------------- */
+
+.console-nav {
+  position: fixed;
+  z-index: 50;
+  top: var(--shell-top);
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: var(--shell-nav);
+  padding: 10px 10px 10px;
+  overflow: hidden auto;
+  background: var(--nav-bg-start);
+  color: var(--nav-text);
+  transition: width 180ms ease;
+}
+
+.console-menu {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.console-menu__label {
+  margin: 0;
+  padding: 9px 10px 3px;
+  color: var(--nav-label);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.console-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
+  color: var(--nav-text);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.console-nav a app-icon {
+  flex: none;
+  color: var(--nav-icon);
+}
+
+.console-nav a > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.console-nav a:hover {
+  background: var(--nav-hover);
+  color: #ffffff;
+}
+
+.console-nav a.is-active {
+  background: var(--nav-active);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.console-nav a.is-active app-icon {
+  color: var(--accent);
+}
+
+.console-nav a:focus-visible,
+.console-nav button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.console-nav a.console-nav__sub {
+  height: 27px;
+  padding: 0 7px 0 38px;
+  font-size: 12.5px;
+}
+
+.console-nav a em {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 12%);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.console-nav__foot {
+  padding-top: 8px;
+  border-top: 1px solid var(--nav-line);
+}
+
+.console-nav__credits {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px 0;
+}
+
+.console-nav__credits p {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  margin: 0;
+  color: var(--nav-label);
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+
+.console-nav__credits small {
+  font-size: 10.5px;
+}
+
+.console-nav__collapse-toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--nav-muted);
+}
+
+.console-nav__collapse-toggle:hover {
+  background: var(--nav-hover);
+  color: #ffffff;
+}
+
+/* ---- Contenido --------------------------------------------------------- */
+
+.console-workspace {
+  min-width: 0;
+  margin-left: var(--shell-nav);
+  padding-top: var(--shell-top);
+  transition: margin-left 180ms ease;
+}
+
+.console-content {
+  width: 100%;
+  padding: var(--content-pad-y) var(--content-pad-x);
+}
+
+/* Recibe el foco al cambiar de pantalla solo para que el lector de pantalla
+   anuncie la página nueva; no es un control, así que no lleva contorno. */
+.console-content:focus {
+  outline: none;
+}
+
+.console-backdrop {
+  display: none;
+}
+
+/* ---- Menú colapsado (solo escritorio) ---------------------------------- */
+
+@media (width > 900px) {
+  .console-shell--nav-collapsed .console-nav {
+    width: var(--shell-nav-collapsed);
+    padding-inline: 12px;
+  }
+
+  .console-shell--nav-collapsed .console-workspace {
+    margin-left: var(--shell-nav-collapsed);
+  }
+
+  .console-shell--nav-collapsed .console-nav a {
+    position: relative;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .console-shell--nav-collapsed .console-nav a em {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    padding: 0 5px;
+    font-size: 10px;
+  }
+
+  .console-shell--nav-collapsed .console-nav__credits {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .console-shell--nav-collapsed .console-nav__credits p {
+    flex: 0;
+  }
+}
+
+/* ---- Pantallas angostas: el menú pasa a cajón -------------------------- */
+
+@media (width <= 900px) {
+  :root {
+    --content-pad-y: 20px;
+    --content-pad-x: 20px;
+  }
+
+  .console-menu-toggle {
+    display: grid;
+  }
+
+  .console-topbar {
+    padding-right: 12px;
+  }
+
+  .console-topbar__brand {
+    width: auto;
+    max-width: 180px;
+    padding: 10px 12px;
+    border-right: 0;
+  }
+
+  .console-topbar__tools {
+    padding-left: 4px;
+  }
+
+  .shell-search {
+    display: none;
+  }
+
+  .console-nav {
+    z-index: 60;
+    transform: translateX(-105%);
+    transition: transform 180ms ease;
+  }
+
+  .console-shell--nav-open .console-nav {
+    transform: translateX(0);
+  }
+
+  .console-backdrop {
+    position: fixed;
+    z-index: 58;
+    inset: var(--shell-top) 0 0;
+    display: block;
+    width: 100%;
+    border: 0;
+    background: rgb(15 26 21 / 40%);
+  }
+
+  .console-workspace {
+    margin-left: 0;
+  }
+}
+
+@media (width <= 680px) {
+  :root {
+    --content-pad-y: 16px;
+    --content-pad-x: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .console-nav,
+  .console-workspace {
+    transition: none;
+  }
+}

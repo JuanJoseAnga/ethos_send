@@ -1,0 +1,8 @@
+flask
+openpyxl
+selenium>=4.10
+anthropic>=0.125
+groq>=1.0
+argon2-cffi>=23.1
+PyJWT>=2.8
+cryptography>=42

@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/static/puente-auth.js"></script>
+<title>Ethonik · Envío masivo WhatsApp</title>
+<link rel="icon" type="image/png" href="/static/favicon.png">
+<style>
+  :root {
+    --bg:#f5f7f6; --card:#fff; --text:#1d2723; --muted:#6a7773; --line:#e3e8e5; --soft:#f0f3f1;
+    --brand:#0d4a2d; --brand-d:#07331e; --brand-soft:#eaf6dd; --danger:#c0392b;
+    --lime:#8cdc00; --on-brand:#fff; --logo-blend:multiply; --logo-plate:transparent; --logo-filter:brightness(1.06);
+    --ok-bg:#e9f6dc; --err-bg:#fbe9e7; --warn-bg:#fff4dc; --grey-bg:#e9ecea; --warn-fg:#8a6100;
+    --shadow:0 1px 2px rgba(20,40,32,.04);
+    --side-w:244px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(.embebido) { --bg:#0f1412; --card:#171e1b; --text:#e8eeeb; --muted:#94a49d; --line:#27312d; --soft:#1e2723;
+            --brand:#8cdc00; --brand-d:#a4ec28; --brand-soft:#1e2d12; --on-brand:#0a2414;            --ok-bg:#1d2e12; --err-bg:#3a1f1b;
+            --warn-bg:#3a2f14; --grey-bg:#262e2a; --warn-fg:#e6b84a; --shadow:none; }
+    /* logo transparente: el PNG se usa como máscara y se pinta con un degradado claro para que se lea sobre fondo oscuro */
+    .side .brand .plate { padding:0; background:linear-gradient(100deg,#5fd69a 0%,#8cdc00 100%);
+      -webkit-mask:url(/static/logo.png) center/100% 100% no-repeat; mask:url(/static/logo.png) center/100% 100% no-repeat; }
+    .side .brand img { visibility:hidden; }
+  }
+  :root.embebido.oscuro { --bg:#0f1412; --card:#171e1b; --text:#e8eeeb; --muted:#94a49d; --line:#27312d; --soft:#1e2723;
+            --brand:#8cdc00; --brand-d:#a4ec28; --brand-soft:#1e2d12; --on-brand:#0a2414;            --ok-bg:#1d2e12; --err-bg:#3a1f1b;
+            --warn-bg:#3a2f14; --grey-bg:#262e2a; --warn-fg:#e6b84a; --shadow:none; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html { scroll-behavior:smooth; scroll-padding-top:84px; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif; -webkit-font-smoothing:antialiased; }
+  svg.i { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+  /* ---------- estructura */
+  .app { display:grid; grid-template-columns:var(--side-w) minmax(0,1fr); min-height:100vh; }
+  .side { position:sticky; top:0; height:100vh; background:var(--card); border-right:1px solid var(--line); display:flex; flex-direction:column; padding:18px 12px 14px; overflow-y:auto; }
+  .brand { padding:0 4px 14px; border-bottom:1px solid var(--line); margin-bottom:4px; }
+  .brand .plate { background:var(--logo-plate); border-radius:12px; padding:4px 6px; }
+  .brand img { display:block; width:100%; height:auto; mix-blend-mode:var(--logo-blend); filter:var(--logo-filter); }
+  .brand small { display:block; text-align:center; color:var(--muted); font-size:11.5px; margin-top:8px; font-weight:500; letter-spacing:.02em; }
+  .nav-title { font-size:10.5px; letter-spacing:.09em; font-weight:600; color:var(--muted); text-transform:uppercase; padding:14px 10px 6px; }
+  .nav a { display:flex; align-items:center; gap:11px; padding:8px 10px; border-radius:8px; color:var(--text); text-decoration:none; font-size:13.5px; }
+  .nav a svg { color:var(--muted); }
+  .nav a:hover { background:var(--soft); }
+  .nav a.act { background:var(--soft); font-weight:600; box-shadow:inset 3px 0 0 var(--lime); }
+  .nav a.act svg { color:var(--brand); }
+  .side-foot { margin-top:auto; padding:14px 10px 0; font-size:11.5px; color:var(--muted); border-top:1px solid var(--line); }
+
+  .main { min-width:0; }
+  .topbar { position:sticky; top:0; z-index:5; height:56px; background:color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter:blur(8px);
+            border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; padding:0 28px; }
+  .topbar::after { content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:linear-gradient(90deg,var(--brand),var(--lime) 55%,transparent); opacity:.85; }
+  .crumb { font-size:12.5px; color:var(--muted); display:flex; align-items:center; gap:8px; }
+  .crumb b { color:var(--text); font-weight:600; }
+  .who { display:flex; align-items:center; gap:10px; font-size:13px; }
+  .who .av { width:30px; height:30px; border-radius:50%; background:var(--brand-soft); color:var(--brand); display:grid; place-items:center; font-weight:700; font-size:12px; }
+  .who small { display:block; color:var(--muted); font-size:11.5px; line-height:1.2; }
+
+  .page { padding:22px 28px 64px; max-width:1240px; }
+  .head { margin-bottom:18px; }
+  .head .eyebrow { font-size:11px; letter-spacing:.09em; font-weight:600; color:var(--muted); text-transform:uppercase; }
+  .head-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:2px; }
+  h1 { font-size:24px; line-height:1.2; margin:0; letter-spacing:-.01em; }
+  .badge { display:inline-flex; align-items:center; gap:7px; padding:3px 11px; border-radius:99px; font-size:12px; font-weight:500; background:var(--warn-bg); color:var(--warn-fg); }
+  .badge::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; }
+  .badge.live { background:var(--ok-bg); color:var(--brand); }
+  .badge.bad { background:var(--err-bg); color:var(--danger); }
+  .badge.idle { background:var(--grey-bg); color:var(--muted); }
+  .sub { color:var(--muted); margin:6px 0 0; max-width:70ch; }
+
+  .layout { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:20px; align-items:start; }
+  .panel { position:sticky; top:76px; background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); padding:16px; }
+  .panel h3.pt { margin:0; font-size:15px; color:var(--text); text-transform:none; letter-spacing:0; }
+  .panel .ps { color:var(--muted); font-size:12.5px; margin:2px 0 12px; }
+  .steps { list-style:none; margin:0; padding:0; }
+  .steps li { display:flex; align-items:center; gap:10px; padding:9px 10px; border:1px solid var(--line); border-radius:9px; margin-bottom:7px; cursor:pointer; background:var(--card); }
+  .steps li:hover { border-color:var(--brand); }
+  .steps .ck { width:20px; height:20px; border-radius:50%; border:1.5px solid var(--line); display:grid; place-items:center; color:#fff; flex:none; font-size:11px; font-weight:700; color:var(--muted); }
+  .steps li.done .ck { background:var(--brand); border-color:var(--brand); color:var(--on-brand); }
+  .steps li.opt .ck { border-style:dashed; }
+  .steps b { display:block; font-size:13px; line-height:1.25; }
+  .steps small { color:var(--muted); font-size:12px; }
+  .panel .hint { margin-top:10px; }
+
+  /* ---------- tarjetas */
+  section.card { background:var(--card); border:1px solid var(--line); border-radius:12px; margin-bottom:16px; box-shadow:var(--shadow); }
+  .card-h { display:flex; align-items:center; gap:12px; padding:16px 20px; border-bottom:1px solid var(--line); }
+  .card-h .n { width:28px; height:28px; border-radius:8px; background:var(--brand-soft); color:var(--brand); display:grid; place-items:center; font-weight:700; font-size:13px; flex:none; }
+  .card-h h2 { margin:0; font-size:15.5px; line-height:1.25; }
+  .card-h p { margin:1px 0 0; color:var(--muted); font-size:12.5px; }
+  .card-b { padding:18px 20px 20px; }
+  .card-b > :first-child { margin-top:0; }
+  section.card > details > summary { list-style:none; display:flex; align-items:center; gap:12px; padding:16px 20px; cursor:pointer; font-weight:600; font-size:15.5px; }
+  section.card > details > summary::-webkit-details-marker { display:none; }
+  section.card > details > summary::after { content:""; margin-left:auto; width:8px; height:8px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg); transition:.15s; }
+  section.card > details[open] > summary::after { transform:rotate(-135deg); }
+  section.card > details[open] > summary { border-bottom:1px solid var(--line); }
+  section.card > details > .card-b { padding-top:14px; }
+  summary .n { width:28px; height:28px; border-radius:8px; background:var(--brand-soft); color:var(--brand); display:grid; place-items:center; flex:none; }
+  summary small { display:block; font-weight:400; color:var(--muted); font-size:12.5px; }
+
+  h3 { font-size:11px; margin:20px 0 0; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; font-weight:600; }
+  .drop { border:1.5px dashed var(--line); border-radius:10px; padding:26px 18px; text-align:center; color:var(--muted); cursor:pointer; transition:.15s; background:var(--bg); }
+  .drop.over, .drop:hover { border-color:var(--brand); color:var(--brand); background:var(--brand-soft); }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin-top:14px; }
+  label { display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:var(--muted); font-weight:500; }
+  select, input[type=number], input[type=text], input[type=time], input[type=datetime-local], textarea {
+    background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 11px; font:inherit; font-size:14px; transition:.12s; }
+  select:focus, input:focus, textarea:focus { outline:none; border-color:var(--brand); box-shadow:0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent); }
+  textarea { width:100%; min-height:130px; resize:vertical; line-height:1.5; }
+  input[type=checkbox] { accent-color:var(--brand); width:15px; height:15px; margin:0; }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:14px; }
+  th, td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:240px; }
+  th { color:var(--muted); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.06em; background:var(--soft); position:sticky; top:0; }
+  th:first-child { border-top-left-radius:8px; } th:last-child { border-top-right-radius:8px; }
+  tbody tr:hover td, table tr:hover td { background:color-mix(in srgb, var(--soft) 60%, transparent); }
+  .tablewrap { max-height:280px; overflow:auto; border-radius:8px; }
+  .stats { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  .pill { padding:3px 11px; border-radius:99px; font-size:12px; background:var(--soft); border:1px solid var(--line); font-weight:500; }
+  .pill.ok { background:var(--ok-bg); border-color:transparent; color:var(--brand); } .pill.bad { background:var(--err-bg); border-color:transparent; color:var(--danger); } .pill.warn { background:var(--warn-bg); border-color:transparent; color:var(--warn-fg); }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0; }
+  .chip { border:1px solid var(--line); background:var(--soft); color:var(--text); border-radius:99px; padding:3px 11px; font-size:12px; cursor:pointer; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .chip:hover { border-color:var(--brand); color:var(--brand); }
+  .preview { margin-top:12px; padding:12px 14px; background:var(--ok-bg); border-radius:10px; white-space:pre-wrap; font-size:14px; border-left:3px solid var(--brand); }
+  .preview small { display:flex; justify-content:space-between; color:var(--muted); margin-bottom:4px; font-weight:600; }
+  .preview button { background:none; border:0; color:var(--brand); cursor:pointer; font:inherit; font-size:12px; font-weight:600; }
+  .files { list-style:none; padding:0; margin:14px 0 0; }
+  .files li { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; border:1px solid var(--line); border-radius:8px; margin-bottom:6px; font-size:13.5px; background:var(--card); }
+  .files button { background:none; border:0; color:var(--danger); cursor:pointer; font-size:18px; line-height:1; }
+  button.primary { background:var(--brand); color:var(--on-brand); border:1px solid var(--brand); border-radius:8px; padding:9px 20px; font:inherit; font-weight:600; cursor:pointer; transition:.12s; }
+  button.primary:hover { background:var(--brand-d); border-color:var(--brand-d); } button:disabled { opacity:.5; cursor:not-allowed; }
+  button.sec { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 16px; font:inherit; font-weight:500; cursor:pointer; transition:.12s; }
+  button.sec:hover:not(:disabled) { border-color:var(--brand); color:var(--brand); }
+  button.sm { padding:6px 12px; font-size:13px; }
+  .check { flex-direction:row; align-items:center; gap:8px; color:var(--text); font-weight:400; font-size:13.5px; }
+  .bar { height:8px; background:var(--soft); border-radius:99px; overflow:hidden; margin-top:16px; }
+  .bar > div { height:100%; width:0; background:linear-gradient(90deg,var(--brand),var(--lime)); transition:width .3s; border-radius:99px; }
+  .msg { margin-top:12px; padding:10px 14px; border-radius:8px; font-size:13.5px; }
+  .msg.err { background:var(--err-bg); color:var(--danger); } .msg.info { background:var(--warn-bg); color:var(--warn-fg); }
+  .banner { background:var(--warn-bg); border:1px solid color-mix(in srgb, var(--warn-fg) 25%, transparent); color:var(--warn-fg); border-radius:12px; padding:12px 18px; margin-bottom:16px; display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; font-weight:500; }
+  .tag { padding:2px 10px; border-radius:99px; font-size:11.5px; font-weight:600; }
+  .tag.ENVIADO { background:var(--ok-bg); color:var(--brand); } .tag.ERROR, .tag.NO_VALIDO { background:var(--err-bg); color:var(--danger); } .tag.EXCLUIDO { background:var(--grey-bg); color:var(--muted); }
+  .hint { font-size:12.5px; color:var(--muted); margin-top:8px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:14px; margin-top:12px; }
+  .grid input, .grid select { width:100%; }
+  .sep { border-top:1px solid var(--line); margin:20px 0 0; }
+  .cuentas { list-style:none; padding:0; margin:14px 0 0; }
+  .cuentas li { display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--line); border-radius:9px; margin-bottom:7px; background:var(--card); }
+  .cuentas .info { flex:1; min-width:0; }
+  .cuentas .nom { font-weight:600; }
+  .cuentas .tel { font-size:12.5px; color:var(--muted); display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:1px; }
+  .cuentas .tel b { color:var(--text); font-weight:600; }
+  .cuentas .lnk { background:none; border:0; color:var(--brand); cursor:pointer; font:inherit; font-size:12px; padding:0; text-decoration:underline; }
+  .cuentas .btns2 { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .vinculo { margin-top:12px; padding:14px 16px; border:1px solid var(--line); border-left:3px solid var(--lime); border-radius:10px; background:var(--soft); }
+  .vinculo ol { margin:6px 0 8px; padding-left:20px; } .vinculo .est { font-weight:600; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--line); display:inline-block; }
+  .dot.on { background:var(--brand); box-shadow:0 0 0 3px color-mix(in srgb, var(--brand) 20%, transparent); }
+  .cuentas .x { background:none; border:0; color:var(--danger); cursor:pointer; font-size:18px; line-height:1; }
+  .btns { display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; }
+  .dl { display:inline-block; text-decoration:none; background:var(--brand); color:var(--on-brand); padding:9px 18px; border-radius:8px; font-weight:600; }
+
+  @media (max-width:1100px) { .layout { grid-template-columns:1fr; } .panel { display:none; } }
+  @media (max-width:860px) {
+    .app { grid-template-columns:1fr; }
+    .side { position:static; height:auto; flex-direction:row; align-items:center; padding:10px 12px; border-right:0; border-bottom:1px solid var(--line); overflow-x:auto; gap:6px; }
+    .brand { padding:0 10px 0 0; width:130px; flex:none; border-bottom:0; margin:0; } .brand small, .nav-title, .side-foot { display:none; }
+    .nav { display:flex; gap:2px; } .nav a { white-space:nowrap; padding:7px 10px; }
+    .topbar { display:none; } .page { padding:18px 14px 56px; }
+  }
+  .embebido .side .brand, .embebido .side a[href="/campanas"], .embebido .side .nav-title:last-of-type { display:none; }
+  .embebido .side-foot, .embebido .topbar { display:none; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="8" r="3.5"/><path d="M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.7a3.5 3.5 0 0 1 0 6.6"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.1A8 8 0 1 1 20 12Z"/><path d="M9 11h6M9 14h4"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5 21 3Z"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+</svg>
+
+<div class="app">
+  <!-- ===== barra lateral ===== -->
+  <aside class="side">
+    <div class="brand">
+      <div class="plate"><img src="/static/logo.png" alt="Ethonik · Inteligencia con integridad"></div>
+      <small>Envío masivo WhatsApp</small>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav-title">Campaña</div>
+      <a href="#s-contactos"><svg class="i"><use href="#i-users"/></svg>Contactos</a>
+      <a href="#s-mensaje"><svg class="i"><use href="#i-msg"/></svg>Mensaje</a>
+      <a href="#s-adjuntos"><svg class="i"><use href="#i-clip"/></svg>Adjuntos</a>
+      <a href="#s-cuentas"><svg class="i"><use href="#i-phone"/></svg>Cuentas</a>
+      <a href="#s-envio"><svg class="i"><use href="#i-send"/></svg>Envío</a>
+      <div class="nav-title">Control</div>
+      <a href="#s-exclusion"><svg class="i"><use href="#i-ban"/></svg>Exclusiones</a>
+      <a href="#s-historial"><svg class="i"><use href="#i-clock"/></svg>Historial</a>
+      <div class="nav-title">Workflow</div>
+      <a href="/campanas"><svg class="i"><use href="#i-send"/></svg>Campañas (aprobación)</a>
+    </nav>
+    <div class="side-foot">© 2026 Ethonik<br>Todos los derechos reservados</div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="crumb">Ethonik <span>›</span> Campañas <span>›</span> <b>Envío masivo por WhatsApp</b></div>
+      <div class="who"><div><b>Administrador</b><small>Panel de envíos</small></div><div class="av">AD</div></div>
+    </div>
+
+    <div class="page">
+      <div class="head">
+        <div class="eyebrow">Campañas · Diseñador</div>
+        <div class="head-row">
+          <h1>Envío masivo por WhatsApp</h1>
+          <span class="badge" id="badgeEstado" hidden></span>
+        </div>
+        <p class="sub">Carga tus contactos, escribe el mensaje con variables y envía con pausas y límites que cuidan tu cuenta.</p>
+      </div>
+
+      <div class="banner" id="bannerCola" hidden>
+        <span id="bannerTxt"></span>
+        <span><button class="primary sm" id="btnReanudar">Reanudar</button> <button class="sec sm" id="btnDescartar">Descartar</button></span>
+      </div>
+
+      <div class="layout">
+      <div class="col">
+
+  <!-- 1. Contactos -->
+  <section class="card" id="s-contactos">
+    <div class="card-h"><span class="n">1</span><div><h2>Contactos</h2><p>Sube el archivo y elige las columnas</p></div></div>
+    <div class="card-b">
+    <div class="drop" id="dropContactos">Arrastra aquí tu archivo <b>.csv</b> o <b>.xlsx</b>, o haz clic para elegirlo</div>
+    <input type="file" id="fileContactos" accept=".csv,.xlsx,.xlsm,.txt" hidden>
+    <div id="bloqueContactos" hidden>
+      <div class="row">
+        <label>Columna del número <select id="colNumero"></select></label>
+        <label>Columna del nombre <select id="colNombre"></select></label>
+        <label>Adjunto por contacto (opcional) <select id="colAdjunto"></select></label>
+        <label>Prefijo de país (opcional) <input type="text" id="prefijo" placeholder="57" size="5"></label>
+      </div>
+      <div class="hint">Si un número tiene 10 dígitos o menos y no empieza con el prefijo, se le antepone. En "Adjunto por contacto" pon el nombre del archivo (varios separados por <b>;</b>) y súbelo en el paso 3 con ese mismo nombre.</div>
+      <div class="stats" id="stats"></div>
+      <div class="tablewrap"><table id="tabla"></table></div>
+    </div>
+    </div>
+  </section>
+
+  <!-- 2. Mensaje -->
+  <section class="card" id="s-mensaje">
+    <div class="card-h"><span class="n">2</span><div><h2>Mensaje</h2><p>Texto con variables y variantes aleatorias</p></div></div>
+    <div class="card-b">
+    <div class="row" style="margin-top:0">
+      <label>Plantillas guardadas <select id="selPlantilla"><option value="">(elegir…)</option></select></label>
+      <button class="sec sm" id="btnGuardarPlantilla" type="button">Guardar como plantilla</button>
+      <button class="sec sm" id="btnBorrarPlantilla" type="button">Borrar</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <textarea id="mensaje" placeholder="{Hola|Buenas|Qué tal} {{name|cliente}}, te escribimos de..."></textarea>
+    <div class="hint">
+      <b>{{name}}</b> o <b>{{columna}}</b> insertan datos del archivo. <b>{{name|cliente}}</b> usa "cliente" si la celda está vacía.
+      <b>{Hola|Buenas|Qué tal}</b> elige una variante al azar en cada mensaje, para que no sean todos idénticos.
+    </div>
+    <div class="preview" id="preview" hidden><small><span>Vista previa (primer contacto)</span><button type="button" id="btnOtra">↻ otra variante</button></small><span id="previewTexto"></span></div>
+    <label class="check" style="margin-top:12px"><input type="checkbox" id="baja"> Agregar al final: "Si no deseas recibir más mensajes, responde BAJA."</label>
+    <div class="hint">Quien responda BAJA, STOP o similar se excluye automáticamente en el siguiente envío.</div>
+    </div>
+  </section>
+
+  <!-- 3. Adjuntos -->
+  <section class="card" id="s-adjuntos">
+    <div class="card-h"><span class="n">3</span><div><h2>Imágenes, catálogos o PDFs <span style="font-weight:400;color:var(--muted)">(opcional)</span></h2><p>Archivos que recibirán todos los contactos</p></div></div>
+    <div class="card-b">
+    <div class="drop" id="dropAdj">Arrastra aquí imágenes, videos, PDFs u otros archivos, o haz clic</div>
+    <input type="file" id="fileAdj" multiple hidden>
+    <ul class="files" id="listaAdj"></ul>
+    <label class="check" style="margin-top:12px"><input type="checkbox" id="pie" checked> Enviar el texto como pie de la imagen (un solo mensaje)</label>
+    <div class="hint">Los adjuntos de esta lista van a todos los contactos, en orden. Con el pie activado, el texto va en el primer adjunto; si no, sale antes como mensaje aparte.</div>
+    </div>
+  </section>
+
+  <!-- 4. Cuentas -->
+  <section class="card" id="s-cuentas">
+    <div class="card-h"><span class="n">4</span><div><h2>Cuentas de WhatsApp que enviarán</h2><p>Cada cuenta es un número con su propia ventana</p></div></div>
+    <div class="card-b">
+    <div class="hint" style="margin-top:0">Marca con qué números se envía. Los contactos se reparten entre las cuentas marcadas: cada una toma el siguiente de la cola y usa sus <b>propias</b> pausas y límites.</div>
+    <ul class="cuentas" id="listaCuentas"></ul>
+    <div class="msg err" id="alertaCuentas" hidden></div>
+    <div class="vinculo" id="vinculo" hidden></div>
+    <div class="btns" style="margin-top:10px"><button class="sec sm" id="btnVerificarTodas" type="button">Verificar números de todas</button></div>
+
+    <h3>Agregar un número nuevo</h3>
+    <div class="row" style="margin-top:8px">
+      <label>Nombre de la cuenta <input type="text" id="nuevaCuenta" placeholder="Ej. Ventas 2" autocomplete="off"></label>
+      <label>Número (opcional) <input type="text" id="nuevoTelefono" placeholder="593…" autocomplete="off"></label>
+      <button class="primary" id="btnAgregarCuenta" type="button">Agregar y vincular</button>
+    </div>
+    <div class="hint">Se abre una ventana de WhatsApp Web con un QR. En el teléfono de ese número: <b>WhatsApp → Ajustes → Dispositivos vinculados → Vincular un dispositivo</b> y escanea el QR. La app detecta el número sola; se hace una sola vez y la sesión queda guardada.</div>
+    <div class="hint" id="resumenCuentas"></div>
+    </div>
+  </section>
+
+  <!-- 5. Envío -->
+  <section class="card" id="s-envio">
+    <div class="card-h"><span class="n">5</span><div><h2>Envío y protección de las cuentas</h2><p>Pausas, límites, horarios y seguimiento</p></div></div>
+    <div class="card-b">
+
+    <h3 style="margin-top:0">Pausas</h3>
+    <div class="grid">
+      <label>Pausa mínima (s) <input type="number" id="dmin" value="8" min="1"></label>
+      <label>Pausa máxima (s) <input type="number" id="dmax" value="20" min="1"></label>
+      <label>Pausa larga cada N envíos <input type="number" id="larga_cada" value="10" min="0"></label>
+      <label>Pausa larga mín (s) <input type="number" id="larga_min" value="60" min="1"></label>
+      <label>Pausa larga máx (s) <input type="number" id="larga_max" value="120" min="1"></label>
+    </div>
+
+    <h3>Límites</h3>
+    <div class="grid">
+      <label>Máx. por hora y cuenta (0 = sin límite) <input type="number" id="lim_hora" value="30" min="0"></label>
+      <label>Máx. por día y cuenta (0 = sin límite) <input type="number" id="lim_dia" value="200" min="0"></label>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="calentamiento"> Calentamiento (cuenta nueva: 20, 40, 60, 80, 120, 160 por día)</label>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="horario"> Solo enviar entre</label>
+      <label>Desde <input type="time" id="h_ini" value="08:00"></label>
+      <label>Hasta <input type="time" id="h_fin" value="20:00"></label>
+    </div>
+    <div class="hint">Los límites y el calentamiento se aplican a <b>cada cuenta por separado</b> y cuentan lo enviado hoy según el historial, aunque reinicies la app. Si una cuenta llega a su tope, las demás siguen con lo que quede; si todas llegan, la cola se guarda para reanudar.</div>
+
+    <h3>Opciones</h3>
+    <div class="row" style="margin-top:8px">
+      <label>Navegador <select id="navegador"><option value="auto">Automático</option><option value="edge">Microsoft Edge</option><option value="chrome">Google Chrome</option></select></label>
+      <label>Programar inicio (opcional) <input type="datetime-local" id="programado"></label>
+      <label class="check"><input type="checkbox" id="omitir" checked> Omitir números ya enviados</label>
+      <label class="check"><input type="checkbox" id="rapido"> ⚡ Modo rápido (pruebas): sin pausas ni horario</label>
+    </div>
+
+    <div class="sep"></div>
+    <div class="row">
+      <label>Número de prueba (el tuyo) <input type="text" id="numeroPrueba" placeholder="573001234567"></label>
+      <button class="sec" id="btnPrueba">Enviarme una prueba</button>
+    </div>
+    <div class="hint">La prueba usa los datos del primer contacto, no se registra en el historial ni cuenta para los límites.</div>
+
+    <div class="btns">
+      <button class="primary" id="btnIniciar">Iniciar envío</button>
+      <button class="sec" id="btnDetener" disabled>Detener</button>
+      <button class="sec" id="btnReintentar" disabled>Reintentar errores</button>
+    </div>
+    <div class="hint">Iniciar un envío manual nuevo reemplaza la cola manual pendiente (las campañas del workflow tienen cada una su cola). Reintentar puede repetir el texto en contactos donde solo falló el adjunto.</div>
+    <div id="aviso"></div>
+    <div class="bar"><div id="barra"></div></div>
+    <div class="hint" id="progresoTxt"></div>
+    <div class="tablewrap" style="max-height:none"><table id="tablaCuentas"></table></div>
+    <div id="reporte" style="margin-top:12px"></div>
+    <div class="tablewrap"><table id="resultados"></table></div>
+    </div>
+  </section>
+
+  <!-- Exclusiones -->
+  <section class="card" id="s-exclusion">
+    <details id="detExcl">
+      <summary><span class="n"><svg class="i"><use href="#i-ban"/></svg></span><span>Lista de exclusión<small>Números a los que no se escribe nunca</small></span></summary>
+      <div class="card-b">
+      <div class="hint" style="margin-top:0">Un número por línea. Se agregan solos quienes responden BAJA.</div>
+      <textarea id="excluidos" style="min-height:90px;margin-top:8px" placeholder="573001234567"></textarea>
+      <div class="row"><button class="sec sm" id="btnGuardarExcl">Guardar lista</button></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- Historial -->
+  <section class="card" id="s-historial">
+    <details id="detHist">
+      <summary><span class="n"><svg class="i"><use href="#i-clock"/></svg></span><span>Historial de reportes<small>Descarga los Excel de envíos anteriores</small></span></summary>
+      <div class="card-b" style="padding-top:4px">
+      <div class="tablewrap"><table id="historial"></table></div>
+      </div>
+    </details>
+  </section>
+
+      </div><!-- /col -->
+
+      <aside class="panel">
+        <h3 class="pt">Resumen del envío</h3>
+        <div class="ps" id="resumenSub">Completa los pasos para enviar</div>
+        <ul class="steps" id="steps"></ul>
+        <div class="hint">Haz clic en un paso para ir a esa sección.</div>
+      </aside>
+      </div><!-- /layout -->
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const ACTIVAS = ['iniciando', 'esperando_login', 'enviando', 'revisando', 'programado', 'fuera_horario', 'limite_hora'];
+let columnas = [], filas = [], adjuntos = [], timer = null, plantillas = [], cuentas = [], cuentasSel = null;
+
+// ---------- utilidades
+const normalizar = (n, pref) => {
+  let d = String(n || '').replace(/\D/g, '');
+  if (pref && d && !d.startsWith(pref) && d.length <= 10) d = pref + d;
+  return d;
+};
+const esValido = d => d.length >= 8 && d.length <= 15;
+const fmtTam = b => b > 1048576 ? (b/1048576).toFixed(1)+' MB' : Math.ceil(b/1024)+' KB';
+const fmtEspera = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+function mostrarAviso(txt, tipo='err') { $('aviso').innerHTML = txt ? `<div class="msg ${tipo}"></div>` : ''; if (txt) $('aviso').firstChild.textContent = txt; }
+async function api(url, opts) {
+  const r = await fetch(url, opts); let d = {};
+  try { d = await r.json(); } catch (e) {}
+  return { ok: r.ok, d };
+}
+const post = (url, body) => api(url, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+function zona(drop, input, cb, multiple) {
+  drop.onclick = () => input.click();
+  input.onchange = () => { if (input.files.length) cb(multiple ? [...input.files] : input.files[0]); input.value = ''; };
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over');
+    if (e.dataTransfer.files.length) cb(multiple ? [...e.dataTransfer.files] : e.dataTransfer.files[0]); };
+}
+
+// ---------- ajustes recordados en el navegador
+const AJUSTES = ['prefijo','dmin','dmax','larga_cada','larga_min','larga_max','lim_hora','lim_dia','h_ini','h_fin','navegador','numeroPrueba'];
+const AJUSTES_CHK = ['calentamiento','horario','omitir','pie','baja','rapido'];
+try {
+  const g = JSON.parse(localStorage.getItem('ajustes') || '{}');
+  AJUSTES.forEach(k => { if (g[k] !== undefined) $(k).value = g[k]; });
+  AJUSTES_CHK.forEach(k => { if (g[k] !== undefined) $(k).checked = g[k]; });
+} catch (e) {}
+function guardarAjustes() {
+  try { const g = {}; AJUSTES.forEach(k => g[k] = $(k).value); AJUSTES_CHK.forEach(k => g[k] = $(k).checked);
+    localStorage.setItem('ajustes', JSON.stringify(g)); } catch (e) {}
+}
+[...AJUSTES, ...AJUSTES_CHK].forEach(k => $(k).addEventListener('change', guardarAjustes));
+
+// ---------- contactos
+zona($('dropContactos'), $('fileContactos'), async f => {
+  const fd = new FormData(); fd.append('archivo', f);
+  const { ok, d } = await api('/api/contactos', { method:'POST', body:fd });
+  if (!ok) return mostrarAviso(d.error);
+  mostrarAviso('');
+  columnas = d.columnas; filas = d.filas;
+  $('dropContactos').textContent = `✔ ${f.name} (${filas.length} filas) — clic para cambiar`;
+  const opts = vacio => (vacio ? '<option value="">(ninguna)</option>' : '') +
+    columnas.map(c => `<option>${c.replace(/</g,'&lt;')}</option>`).join('');
+  $('colNumero').innerHTML = opts(false);
+  $('colNombre').innerHTML = opts(true);
+  $('colAdjunto').innerHTML = opts(true);
+  $('colNumero').value = d.col_numero || columnas[0];
+  $('colNombre').value = d.col_nombre || '';
+  $('colAdjunto').value = d.col_adjunto || '';
+  $('bloqueContactos').hidden = false;
+  refrescar();
+}, false);
+
+function contactos() {
+  const cn = $('colNumero').value, cm = $('colNombre').value, ca = $('colAdjunto').value, pref = $('prefijo').value.replace(/\D/g, '');
+  return filas.map(f => {
+    const datos = { ...f, name: cm ? f[cm] : '' };
+    return { numero: f[cn], numeroNorm: normalizar(f[cn], pref), nombre: datos.name, datos, adjunto: ca ? f[ca] : '' };
+  });
+}
+
+function refrescar() {
+  if (!filas.length) return;
+  const cs = contactos(), vistos = new Set();
+  let ok = 0, inval = 0, dup = 0;
+  cs.forEach(c => {
+    if (!esValido(c.numeroNorm)) { inval++; c.estado = 'inválido'; }
+    else if (vistos.has(c.numeroNorm)) { dup++; c.estado = 'duplicado'; }
+    else { vistos.add(c.numeroNorm); ok++; c.estado = 'ok'; }
+  });
+  $('stats').innerHTML = `<span class="pill ok">${ok} válidos</span>` +
+    (inval ? `<span class="pill bad">${inval} inválidos</span>` : '') +
+    (dup ? `<span class="pill warn">${dup} duplicados</span>` : '') +
+    `<span class="pill">${cs.length} filas</span>`;
+  const t = $('tabla'); t.innerHTML = '';
+  const head = t.insertRow(); ['Número', 'Nombre', 'Adjunto', 'Estado'].forEach(h => head.insertCell().outerHTML = `<th>${h}</th>`);
+  cs.slice(0, 50).forEach(c => {
+    const r = t.insertRow();
+    r.insertCell().textContent = c.numeroNorm || c.numero || '—';
+    r.insertCell().textContent = c.nombre || '—';
+    r.insertCell().textContent = c.adjunto || '—';
+    r.insertCell().textContent = c.estado;
+  });
+  const vars = ['name', ...columnas.filter(c => c.toLowerCase() !== 'name')];
+  $('chips').innerHTML = '';
+  vars.forEach(v => { const b = document.createElement('button'); b.className = 'chip'; b.type = 'button';
+    b.textContent = `{{${v}}}`; b.onclick = () => insertar(`{{${v}}}`); $('chips').appendChild(b); });
+  validos = ok; resumen();
+  vistaPrevia();
+}
+['colNumero', 'colNombre', 'colAdjunto', 'prefijo'].forEach(id => $(id).addEventListener('input', refrescar));
+
+// ---------- mensaje
+function insertar(txt) {
+  const ta = $('mensaje'), s = ta.selectionStart, e = ta.selectionEnd;
+  ta.value = ta.value.slice(0, s) + txt + ta.value.slice(e);
+  ta.focus(); ta.selectionStart = ta.selectionEnd = s + txt.length; vistaPrevia();
+}
+function personalizar(m, datos) {
+  const d = Object.fromEntries(Object.entries(datos).map(([k, v]) => [k.toLowerCase(), String(v ?? '').trim()]));
+  m = m.replace(/\{\{\s*([^{}|]+?)\s*(?:\|\s*([^{}]*?)\s*)?\}\}/g, (_, k, def) => d[k.toLowerCase()] || def || '');
+  return m.replace(/\{([^{}|]*(?:\|[^{}|]*)+)\}/g, (_, o) => { const a = o.split('|'); return a[Math.floor(Math.random() * a.length)].trim(); });
+}
+function vistaPrevia() {
+  resumen();
+  const m = $('mensaje').value;
+  if (!m.trim()) { $('preview').hidden = true; return; }
+  const c = filas.length ? contactos()[0] : null;
+  let txt = personalizar(m, c ? c.datos : {});
+  if ($('baja').checked) txt += '\n\nSi no deseas recibir mas mensajes, responde BAJA.';
+  $('previewTexto').textContent = txt;
+  $('preview').hidden = false;
+}
+$('mensaje').addEventListener('input', vistaPrevia);
+$('baja').addEventListener('change', vistaPrevia);
+$('btnOtra').onclick = vistaPrevia;
+
+// ---------- plantillas
+async function cargarPlantillas() {
+  const { d } = await api('/api/plantillas'); plantillas = d || [];
+  $('selPlantilla').innerHTML = '<option value="">(elegir…)</option>' + plantillas.map((p, i) => `<option value="${i}"></option>`).join('');
+  [...$('selPlantilla').options].slice(1).forEach((o, i) => o.textContent = plantillas[i].nombre);
+}
+$('selPlantilla').onchange = async () => {
+  const p = plantillas[$('selPlantilla').value]; if (!p) return;
+  $('mensaje').value = p.mensaje; adjuntos = p.adjuntos || []; pintarAdj(); vistaPrevia();
+};
+$('btnGuardarPlantilla').onclick = async () => {
+  const nombre = prompt('Nombre de la plantilla:', plantillas[$('selPlantilla').value]?.nombre || ''); if (!nombre) return;
+  const { ok, d } = await post('/api/plantillas', { nombre, mensaje: $('mensaje').value, adjuntos });
+  if (!ok) return mostrarAviso(d.error);
+  await cargarPlantillas(); [...$('selPlantilla').options].forEach(o => { if (o.textContent === nombre) o.selected = true; });
+};
+$('btnBorrarPlantilla').onclick = async () => {
+  const p = plantillas[$('selPlantilla').value]; if (!p || !confirm(`¿Borrar la plantilla "${p.nombre}"?`)) return;
+  await api('/api/plantillas/' + encodeURIComponent(p.nombre), { method:'DELETE' }); cargarPlantillas();
+};
+
+// ---------- adjuntos
+zona($('dropAdj'), $('fileAdj'), async fs => {
+  const fd = new FormData(); fs.forEach(f => fd.append('archivos', f));
+  const { ok, d } = await api('/api/adjuntos', { method:'POST', body:fd });
+  if (!ok) return mostrarAviso('No se pudieron subir los archivos');
+  adjuntos.push(...d.adjuntos); pintarAdj();
+}, true);
+function pintarAdj() {
+  $('listaAdj').innerHTML = '';
+  adjuntos.forEach((a, i) => {
+    const li = document.createElement('li');
+    const s = document.createElement('span'); s.textContent = `${a.nombre} · ${fmtTam(a.tam)}`;
+    const b = document.createElement('button'); b.textContent = '×'; b.title = 'Quitar de la lista';
+    b.onclick = async () => { adjuntos.splice(i, 1); pintarAdj(); };
+    li.append(s, b); $('listaAdj').appendChild(li);
+  });
+  resumen();
+}
+
+// ---------- cuentas
+try { cuentasSel = JSON.parse(localStorage.getItem('cuentasSel')); } catch (e) {}
+const idsSel = () => cuentas.filter(c => c.sel).map(c => c.id);
+function guardarSel() { cuentasSel = idsSel(); try { localStorage.setItem('cuentasSel', JSON.stringify(idsSel())); } catch (e) {} resumenCuentas(); resumen(); }
+function resumenCuentas() {
+  const n = idsSel().length;
+  $('resumenCuentas').textContent = n > 1 ? `Se enviará en paralelo con ${n} cuentas (${cuentas.filter(c => c.sel).map(c => c.nombre + (c.telefono ? ' ' + fmtTel(c.telefono) : '')).join(', ')}): cada una usa su propia ventana de WhatsApp Web.` : '';
+}
+const ESTADO_CTA = { cerrada:['Navegador cerrado',''], sin_whatsapp:['Sin WhatsApp abierto','warn'], esperando_qr:['Esperando el QR','warn'], cargando:['Cargando…','warn'],
+  vinculada:['Vinculada','ok'], verificando:['Verificando…',''], ocupado:['En uso por un envío, reintenta al terminar',''], error:['No se pudo verificar','bad'] };
+const estadoCta = {};          // id -> estado de la última verificación (solo en esta pantalla)
+const fmtTel = t => t ? '+' + t : '';
+let vinculoTimer = null;
+
+async function verificarCuenta(c) {
+  const r = await post('/api/cuentas/' + c.id + '/verificar', { navegador: $('navegador').value });
+  if (r.status === 409) return { estado: 'ocupado' };   // hay un envío en curso: no se toca el navegador
+  if (!r.ok) { estadoCta[c.id] = { estado: 'error', detalle: r.d.error }; return estadoCta[c.id]; }
+  estadoCta[c.id] = r.d; if (r.d.telefono) c.telefono = r.d.telefono; return r.d;
+}
+function alertaDuplicados() {
+  const por = {}; cuentas.forEach(c => { if (c.telefono) (por[c.telefono] = por[c.telefono] || []).push(c.nombre); });
+  const dup = Object.entries(por).filter(([, n]) => n.length > 1);
+  const al = $('alertaCuentas'); al.hidden = !dup.length;
+  al.textContent = dup.map(([t, n]) => `${n.join(' y ')} tienen el mismo número (${fmtTel(t)}). Enviar con ambas duplicaría los mensajes desde el mismo teléfono.`).join(' ');
+}
+function pintarCuentas() {
+  const ul = $('listaCuentas'); ul.innerHTML = '';
+  cuentas.forEach(c => {
+    const li = document.createElement('li');
+    const chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = c.sel;
+    chk.onchange = () => { c.sel = chk.checked; guardarSel(); };
+    const dot = document.createElement('span'); dot.className = 'dot' + (c.abierto ? ' on' : ''); dot.title = c.abierto ? 'Navegador abierto' : 'Navegador cerrado';
+
+    const info = document.createElement('div'); info.className = 'info';
+    const nom = document.createElement('div'); nom.className = 'nom'; nom.textContent = c.nombre + ' ';
+    const ren = document.createElement('button'); ren.className = 'lnk'; ren.type = 'button'; ren.textContent = 'renombrar';
+    ren.onclick = async () => { const n = prompt('Nombre de la cuenta:', c.nombre); if (!n || n === c.nombre) return;
+      const r = await post('/api/cuentas/' + c.id, { nombre: n }); if (!r.ok) return mostrarAviso(r.d.error); cargarCuentas(); };
+    nom.appendChild(ren);
+    const tel = document.createElement('div'); tel.className = 'tel';
+    if (c.telefono) { const b = document.createElement('b'); b.textContent = fmtTel(c.telefono); tel.appendChild(b); }
+    else tel.appendChild(document.createTextNode('Número sin detectar'));
+    const e = estadoCta[c.id] || (c.abierto ? null : { estado: 'cerrada' });
+    if (e) { const [t, cls] = ESTADO_CTA[e.estado] || [e.estado, '']; const p = document.createElement('span'); p.className = 'pill ' + cls; p.textContent = t; if (e.detalle) p.title = e.detalle; tel.appendChild(p); }
+    const anotar = document.createElement('button'); anotar.className = 'lnk'; anotar.type = 'button'; anotar.textContent = c.telefono ? 'corregir número' : 'anotar número a mano';
+    anotar.onclick = async () => { const n = prompt('Número de esta cuenta (con código de país, solo dígitos):', c.telefono || ''); if (n === null) return;
+      const r = await post('/api/cuentas/' + c.id, { telefono: n }); if (!r.ok) return mostrarAviso(r.d.error); cargarCuentas(); };
+    tel.appendChild(anotar);
+    info.append(nom, tel);
+
+    const ab = document.createElement('button'); ab.className = 'sec sm'; ab.type = 'button'; ab.textContent = 'Abrir / vincular';
+    ab.onclick = () => vincular(c);
+    const ver = document.createElement('button'); ver.className = 'sec sm'; ver.type = 'button'; ver.textContent = 'Verificar número';
+    ver.onclick = async () => { ver.disabled = true; ver.textContent = 'Verificando…'; await verificarCuenta(c); pintarCuentas(); alertaDuplicados(); guardarSel(); };
+    const x = document.createElement('button'); x.className = 'x'; x.type = 'button'; x.textContent = '×'; x.title = 'Quitar cuenta';
+    x.onclick = async () => {
+      if (!confirm(`¿Quitar la cuenta "${c.nombre}"? (la sesión guardada no se borra del disco)`)) return;
+      const r = await api('/api/cuentas/' + c.id, { method:'DELETE' }); if (!r.ok) return mostrarAviso(r.d.error); cargarCuentas();
+    };
+    const bt = document.createElement('div'); bt.className = 'btns2'; bt.append(ab, ver);
+    li.append(chk, dot, info, bt, x); ul.appendChild(li);
+  });
+  alertaDuplicados();
+}
+async function cargarCuentas() {
+  const { d } = await api('/api/cuentas'); cuentas = d || [];
+  cuentas.forEach(c => c.sel = cuentasSel ? cuentasSel.includes(c.id) : c.id === cuentas[0].id);
+  if (!cuentas.some(c => c.sel)) cuentas[0].sel = true;
+  pintarCuentas(); guardarSel();
+}
+
+// Vincular: abre WhatsApp Web, guía el escaneo del QR y espera a detectar el número
+async function vincular(c) {
+  clearInterval(vinculoTimer);
+  const r = await post('/api/cuentas/' + c.id + '/abrir', { navegador: $('navegador').value });
+  if (!r.ok) return mostrarAviso(r.d.error);
+  const panel = $('vinculo'); panel.hidden = false; panel.innerHTML = '';
+  const t = document.createElement('div'); t.innerHTML = '<b></b>'; t.firstChild.textContent = `Vinculando "${c.nombre}"`;
+  const ol = document.createElement('ol');
+  ['Se abrió una ventana con WhatsApp Web (si ya estaba vinculada, no verás el QR).', 'En el teléfono de ese número: WhatsApp → Ajustes → Dispositivos vinculados → Vincular un dispositivo.', 'Escanea el QR de la ventana. La app detecta el número sola.']
+    .forEach(x => { const li = document.createElement('li'); li.textContent = x; ol.appendChild(li); });
+  const est = document.createElement('div'); est.className = 'est'; est.textContent = 'Esperando…';
+  const cancelar = document.createElement('button'); cancelar.className = 'sec sm'; cancelar.type = 'button'; cancelar.textContent = 'Cerrar'; cancelar.style.marginTop = '8px';
+  cancelar.onclick = () => { clearInterval(vinculoTimer); panel.hidden = true; };
+  panel.append(t, ol, est, cancelar);
+  let intentos = 0;
+  const tick = async () => {
+    if (++intentos > 100) { clearInterval(vinculoTimer); est.textContent = 'Se agotó el tiempo. Pulsa "Verificar número" cuando termines de escanear.'; return; }
+    const v = await verificarCuenta(c);
+    if (v.estado === 'vinculada' && v.telefono) {
+      clearInterval(vinculoTimer); est.textContent = `✔ Vinculada: ${fmtTel(v.telefono)}`; await cargarCuentas();
+    } else if (v.estado === 'vinculada') {
+      clearInterval(vinculoTimer); est.textContent = '✔ Sesión iniciada, pero no se pudo leer el número. Anótalo a mano en la lista.'; pintarCuentas();
+    } else { est.textContent = (ESTADO_CTA[v.estado] || [v.estado])[0] + (v.detalle ? ': ' + v.detalle : ''); pintarCuentas(); }
+  };
+  tick(); vinculoTimer = setInterval(tick, 4000);
+}
+$('btnAgregarCuenta').onclick = async () => {
+  const r = await post('/api/cuentas', { nombre: $('nuevaCuenta').value, telefono: $('nuevoTelefono').value });
+  if (!r.ok) return mostrarAviso(r.d.error);
+  $('nuevaCuenta').value = ''; $('nuevoTelefono').value = ''; mostrarAviso('');
+  cuentasSel = [...idsSel(), r.d.id]; await cargarCuentas();
+  const nueva = cuentas.find(c => c.id === r.d.id); if (nueva) vincular(nueva);
+};
+$('btnVerificarTodas').onclick = async ev => {
+  ev.target.disabled = true; const t = ev.target.textContent; ev.target.textContent = 'Verificando…';
+  for (const c of cuentas) { await verificarCuenta(c); pintarCuentas(); }
+  ev.target.disabled = false; ev.target.textContent = t; guardarSel();
+};
+
+// ---------- envío
+function cuerpo() {
+  return {
+    cuentas: idsSel(),
+    contactos: contactos().map(c => ({ numero: c.numero, datos: c.datos, adjunto: c.adjunto })),
+    mensaje: $('mensaje').value, adjuntos: adjuntos.map(a => a.id), prefijo: $('prefijo').value,
+    delay_min: $('dmin').value, delay_max: $('dmax').value,
+    larga_cada: $('larga_cada').value, larga_min: $('larga_min').value, larga_max: $('larga_max').value,
+    lim_hora: $('lim_hora').value, lim_dia: $('lim_dia').value,
+    calentamiento: $('calentamiento').checked, horario: $('horario').checked, h_ini: $('h_ini').value, h_fin: $('h_fin').value,
+    programado: $('programado').value, navegador: $('navegador').value,
+    pie: $('pie').checked, baja: $('baja').checked, rapido: $('rapido').checked, omitir_enviados: $('omitir').checked,
+  };
+}
+function validar() {
+  if (!filas.length) { mostrarAviso('Carga primero un archivo de contactos'); return false; }
+  if (!idsSel().length) { mostrarAviso('Marca al menos una cuenta de envío (paso 4)'); return false; }
+  const colAdj = $('colAdjunto').value;
+  if (colAdj) {
+    const raro = filas.map(f => String(f[colAdj] ?? '').trim()).find(v => v && !/\.[A-Za-z0-9]{2,5}\s*([;|]|$)/.test(v));
+    if (raro) { mostrarAviso(`"Adjunto por contacto" está en la columna "${colAdj}", pero sus valores (ej. "${raro}") no parecen nombres de archivo. Si no usas adjuntos por contacto, déjalo en "(ninguna)".`); return false; }
+  }
+  if (!$('mensaje').value.trim() && !adjuntos.length && !$('colAdjunto').value) { mostrarAviso('Escribe un mensaje o agrega un adjunto'); return false; }
+  return true;
+}
+$('btnIniciar').onclick = async () => {
+  mostrarAviso(''); if (!validar()) return;
+  const { ok, d } = await post('/api/iniciar', cuerpo());
+  if (!ok) return mostrarAviso(d.error);
+  const o = d.omitidos, extra = [o.invalidos && `${o.invalidos} inválidos`, o.duplicados && `${o.duplicados} duplicados`,
+    o.ya_enviados && `${o.ya_enviados} ya enviados`, o.excluidos && `${o.excluidos} excluidos`].filter(Boolean);
+  if (extra.length) mostrarAviso('Omitidos: ' + extra.join(', '), 'info');
+  sondear();
+};
+$('btnPrueba').onclick = async () => {
+  mostrarAviso(''); if (!validar()) return;
+  if (!$('numeroPrueba').value.trim()) return mostrarAviso('Escribe tu número de prueba');
+  const { ok, d } = await post('/api/prueba', { ...cuerpo(), numero_prueba: $('numeroPrueba').value });
+  if (!ok) return mostrarAviso(d.error);
+  sondear();
+};
+$('btnReintentar').onclick = async () => {
+  mostrarAviso(''); const { ok, d } = await post('/api/reintentar', {});
+  if (!ok) return mostrarAviso(d.error); sondear();
+};
+$('btnDetener').onclick = async () => { await api('/api/detener', { method:'POST' }); $('btnDetener').disabled = true; };
+$('btnReanudar').onclick = async () => {
+  const { ok, d } = await post('/api/reanudar', {}); if (!ok) return mostrarAviso(d.error);
+  $('bannerCola').hidden = true; sondear();
+};
+$('btnDescartar').onclick = async () => {
+  if (!confirm('¿Descartar los contactos pendientes?')) return;
+  await api('/api/cola', { method:'DELETE' }); $('bannerCola').hidden = true;
+};
+
+function sondear() { clearInterval(timer); estado(); timer = setInterval(estado, 1500); }
+async function estado() {
+  const { d: e } = await api('/api/estado');
+  const activo = ACTIVAS.includes(e.fase);
+  $('btnIniciar').disabled = activo; $('btnPrueba').disabled = activo;
+  $('btnDetener').disabled = !activo;
+  $('btnReintentar').disabled = activo || !e.resultados.some(r => r.estado === 'ERROR');
+  $('barra').style.width = (e.total ? e.hechos / e.total * 100 : 0) + '%';
+  const sig = e.espera ? ` — ${fmtEspera(e.espera)}` : '';
+  const txt = { inactivo:'', iniciando:'Abriendo el navegador…',
+    esperando_login:'Inicia sesión en WhatsApp Web (escanea el QR) en la(s) ventana(s) que se abrieron. Solo la primera vez…',
+    revisando:`Revisando chats de una campaña ${e.hechos}/${e.total} (no se envía nada)`,
+    enviando:`Enviando ${e.hechos}/${e.total}` + (e.espera ? ` — próxima pausa: ${fmtEspera(e.espera)}` : '') + (e.info ? ` (${e.info})` : ''),
+    programado:`Programado. ${e.info}${sig}`, fuera_horario:`Fuera del horario permitido. ${e.info}. Esperando…`,
+    limite_hora:`${e.info}. Reanuda en${sig || ' unos minutos'}`,
+    limite_dia:`${e.info}. Quedan ${e.total - e.hechos} en cola: reanuda mañana con el botón "Reanudar".`,
+    finalizado:`Finalizado: ${e.hechos}/${e.total}`, detenido:`Detenido: ${e.hechos}/${e.total}. La cola quedó guardada.`,
+    error:'Error: ' + e.error }[e.fase];
+  $('progresoTxt').textContent = txt;
+  faseActual = e.fase; hechos = e.hechos || 0; totalEnvio = e.total || 0; resumen();
+  $('reporte').innerHTML = '';
+  if (e.reporte) {
+    const a = document.createElement('a');
+    a.className = 'dl';
+    a.href = '#'; a.onclick = ev => { ev.preventDefault(); nexusDescargar('/api/reporte/' + encodeURIComponent(e.reporte), e.reporte).catch(x => alert(x.message)); };
+    a.textContent = '⬇ Descargar reporte Excel';
+    $('reporte').appendChild(a);
+  }
+  const FASE = { pendiente:'En cola', iniciando:'Abriendo navegador…', esperando_login:'Esperando QR…', enviando:'Enviando', fuera_horario:'Fuera de horario',
+    limite_hora:'Límite por hora', limite_dia:'Límite diario', finalizado:'Listo', detenido:'Detenido', error:'Error' };
+  const tc = $('tablaCuentas'); tc.innerHTML = '';
+  const cs = Object.values(e.cuentas || {});
+  if (cs.length > 1 || cs.some(c => c.fase === 'error')) {
+    const h = tc.insertRow(); ['Cuenta', 'Estado', 'Enviados', 'Errores', 'Detalle'].forEach(x => h.insertCell().outerHTML = `<th>${x}</th>`);
+    cs.forEach(c => {
+      const row = tc.insertRow();
+      row.insertCell().textContent = c.nombre; row.insertCell().textContent = (FASE[c.fase] || c.fase) + (c.espera ? ` · ${fmtEspera(c.espera)}` : '');
+      row.insertCell().textContent = c.enviados; row.insertCell().textContent = c.errores; row.insertCell().textContent = c.info || '';
+      row.cells[4].style.whiteSpace = 'normal';
+    });
+  }
+  const t = $('resultados'); t.innerHTML = '';
+  if (e.resultados.length) { const h = t.insertRow(); ['Hora', 'Cuenta', 'Número', 'Nombre', 'Estado', 'Detalle'].forEach(x => h.insertCell().outerHTML = `<th>${x}</th>`); }
+  e.resultados.slice().reverse().forEach(r => {
+    const row = t.insertRow();
+    row.insertCell().textContent = r.hora; row.insertCell().textContent = r.cuenta || '—'; row.insertCell().textContent = r.numero; row.insertCell().textContent = r.nombre || '—';
+    const c = row.insertCell(); const sp = document.createElement('span'); sp.className = 'tag ' + r.estado; sp.textContent = r.estado; c.appendChild(sp);
+    row.insertCell().textContent = r.detalle;
+  });
+  if (!activo) { clearInterval(timer); timer = null; revisarCola(); cargarHistorial(); }
+}
+
+// ---------- cola pendiente
+async function revisarCola() {
+  const { d } = await api('/api/cola');
+  $('bannerCola').hidden = !(d.pendientes > 0);
+  if (d.pendientes > 0) $('bannerTxt').textContent = `Hay un envío pendiente: ${d.pendientes} contactos sin procesar.`;
+}
+
+// ---------- exclusiones
+async function cargarExcluidos() { const { d } = await api('/api/excluidos'); $('excluidos').value = (d.numeros || []).join('\n'); }
+$('btnGuardarExcl').onclick = async () => { await post('/api/excluidos', { texto: $('excluidos').value }); cargarExcluidos(); };
+$('detExcl').addEventListener('toggle', () => { if ($('detExcl').open) cargarExcluidos(); });
+
+// ---------- historial
+async function cargarHistorial() {
+  const { d } = await api('/api/reportes'); const t = $('historial'); t.innerHTML = '';
+  if (!d.length) return;
+  const h = t.insertRow(); ['Inicio', 'Total', 'Enviados', 'Errores', 'Pendientes', ''].forEach(x => h.insertCell().outerHTML = `<th>${x}</th>`);
+  d.forEach(r => {
+    const row = t.insertRow();
+    [r.inicio || r.nombre, r.total ?? '', r.enviados ?? '', r.errores ?? '', r.pendientes ?? ''].forEach(v => row.insertCell().textContent = v);
+    const a = document.createElement('a'); a.href = '#'; a.onclick = ev => { ev.preventDefault(); nexusDescargar('/api/reporte/' + encodeURIComponent(r.nombre), r.nombre).catch(x => alert(x.message)); }; a.textContent = 'Descargar';
+    a.style.color = 'var(--brand)'; row.insertCell().appendChild(a);
+  });
+}
+$('detHist').addEventListener('toggle', () => { if ($('detHist').open) cargarHistorial(); });
+
+// ---------- panel de resumen, estado y navegación lateral
+let validos = 0, faseActual = 'inactivo', hechos = 0, totalEnvio = 0;
+const FASES_TXT = { inactivo:['Borrador',''], iniciando:['Iniciando','live'], esperando_login:['Esperando QR','live'], enviando:['Enviando','live'],
+  revisando:['Revisando chats','live'], programado:['Programado','live'], fuera_horario:['Fuera de horario','live'], limite_hora:['Límite por hora','live'], limite_dia:['Límite diario','idle'],
+  finalizado:['Finalizado','idle'], detenido:['Detenido','idle'], error:['Error','bad'] };
+function resumen() {
+  const nCta = idsSel().length, nAdj = adjuntos.length, lenMsg = $('mensaje').value.trim().length;
+  const pasos = [
+    { id:'s-contactos', t:'Contactos', d: filas.length ? `${validos} válidos de ${filas.length}` : 'Sin archivo cargado', ok: validos > 0 },
+    { id:'s-mensaje', t:'Mensaje', d: lenMsg ? `${lenMsg} caracteres` : 'Sin texto', ok: lenMsg > 0 },
+    { id:'s-adjuntos', t:'Adjuntos', d: nAdj ? `${nAdj} archivo${nAdj > 1 ? 's' : ''}` : 'Opcional', ok: nAdj > 0, opt: true },
+    { id:'s-cuentas', t:'Cuentas', d: nCta ? cuentas.filter(c => c.sel).map(c => c.nombre + (c.telefono ? ' (+' + c.telefono + ')' : '')).join(', ') : 'Ninguna seleccionada', ok: nCta > 0 },
+    { id:'s-envio', t:'Envío', d: totalEnvio ? `${hechos}/${totalEnvio} procesados` : 'Sin iniciar', ok: faseActual === 'finalizado' },
+  ];
+  const ul = $('steps'); ul.innerHTML = '';
+  pasos.forEach(p => {
+    const li = document.createElement('li'); li.className = (p.ok ? 'done ' : '') + (p.opt ? 'opt' : '');
+    const ck = document.createElement('span'); ck.className = 'ck'; ck.textContent = p.ok ? '✓' : '';
+    const tx = document.createElement('div'); const b = document.createElement('b'), s = document.createElement('small');
+    b.textContent = p.t; s.textContent = p.d; tx.append(b, s); li.append(ck, tx);
+    li.onclick = () => $(p.id).scrollIntoView({ behavior:'smooth' });
+    ul.appendChild(li);
+  });
+  const listos = pasos.filter(p => !p.opt && p.ok && p.id !== 's-envio').length;
+  $('resumenSub').textContent = listos >= 3 ? 'Todo listo para enviar' : `${listos} de 3 pasos obligatorios listos`;
+  const [txt, cls] = FASES_TXT[faseActual] || [faseActual, ''];
+  const bd = $('badgeEstado'); bd.textContent = txt; bd.className = 'badge' + (cls ? ' ' + cls : ''); bd.hidden = faseActual === 'inactivo';
+}
+const navLinks = [...document.querySelectorAll('#nav a[href^="#"]')];
+navLinks.forEach(a => a.addEventListener('click', () => {
+  const det = document.querySelector(a.getAttribute('href') + ' details');
+  if (det && !det.open) det.open = true;
+}));
+if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting)
+    navLinks.forEach(a => a.classList.toggle('act', a.getAttribute('href') === '#' + en.target.id)); }), { rootMargin:'-20% 0px -65% 0px' });
+  document.querySelectorAll('section.card').forEach(s => io.observe(s));
+}
+resumen();
+
+// ---------- arranque
+cargarPlantillas(); cargarCuentas().then(async () => { for (const c of cuentas.filter(x => x.abierto)) { await verificarCuenta(c); pintarCuentas(); } guardarSel(); }); revisarCola();
+api('/api/estado').then(({ d }) => { if (ACTIVAS.includes(d.fase)) sondear(); else if (d.resultados.length) estado(); });
+</script>
+</body>
+</html>

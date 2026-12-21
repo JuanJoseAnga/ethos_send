@@ -1,0 +1,7 @@
+// Orden de cascada deliberado: tokens y base primero, luego componentes.
+@use 'styles/base';
+@use 'styles/shell';
+@use 'styles/login';
+@use 'styles/ds';
+@use 'styles/components';
+@use 'styles/home';

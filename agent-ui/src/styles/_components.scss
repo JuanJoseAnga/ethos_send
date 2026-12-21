@@ -1,0 +1,946 @@
+/* ===========================================================================
+   Shared components introduced with the properties model and the icon set.
+   Each block owns its own class names — the tags panel used to borrow
+   `.reference-tags` from the chat and `.settings-field` from the settings
+   form, which is why it rendered at form width next to stretched chips.
+   =========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Filter and property chips
+   -------------------------------------------------------------------------- */
+
+.filter-chip {
+  padding: 0.28rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--text-soft);
+  font-size: 0.78rem;
+}
+
+.filter-chip:hover {
+  border-color: var(--primary);
+  color: var(--text);
+}
+
+.filter-chip.is-active {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: flex-start;
+}
+
+.filter-bar__label {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  color: var(--text-soft);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.filter-bar__groups {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+}
+
+.filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.filter-group__name {
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   Property editor
+   -------------------------------------------------------------------------- */
+
+.props {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.props__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.props__item {
+  display: grid;
+  grid-template-columns: minmax(6rem, 9rem) 1fr;
+  gap: 0.5rem;
+  align-items: start;
+}
+
+.props__label {
+  color: var(--text-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.props__values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.props__empty {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.prop-chip {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--surface-muted);
+  color: var(--text);
+  font-size: 0.78rem;
+}
+
+.prop-chip--muted {
+  color: var(--text-soft);
+  font-size: 0.72rem;
+}
+
+.prop-chip__remove {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-soft);
+}
+
+.prop-chip__remove:hover {
+  color: var(--danger);
+}
+
+.props__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+  padding-top: 0.7rem;
+  border-top: 1px dashed var(--border);
+}
+
+.props__field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 8rem;
+}
+
+.props__field label {
+  color: var(--text-soft);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.props__field input {
+  padding: 0.42rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.properties-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1rem 0;
+  overflow-y: auto;
+}
+
+.file-facts h3 {
+  margin: 0 0 0.5rem;
+  color: var(--text-soft);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.file-facts dl {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+}
+
+.file-facts dl > div {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+
+.file-facts dt {
+  color: var(--text-soft);
+}
+
+.file-facts dd {
+  margin: 0;
+  color: var(--text);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* --------------------------------------------------------------------------
+   Bulk classification — tagging is a batch chore, not a one-at-a-time one
+   -------------------------------------------------------------------------- */
+
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+}
+
+.bulk-bar__form {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.bulk-bar__form input {
+  flex: 1;
+  min-width: 9rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.document-row__check {
+  display: grid;
+  place-items: center;
+  padding: 0 0.25rem 0 0.75rem;
+}
+
+/* Bare native checkbox rendered at 16px reads as a solid dark square against
+   --surface-soft until it picks up the app's own accent instead of the OS
+   default. */
+.document-row__check input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+/* `display: contents` on purpose (overrides the flex row this used to be):
+   the button groups the row's clickable area semantically without owning a
+   grid cell of its own, so its children (icon, body, chip, date) become
+   direct items of `.document-row`'s grid and land in the columns defined
+   there instead of being squeezed into one flex-item-sized column. This
+   rule lives here, not in _base.scss, because `styles.scss` loads
+   components.scss after base.scss — a same-specificity rule here always
+   wins, so a later attempt to "fix" this in _base.scss silently loses. */
+.document-row__main {
+  display: contents;
+  /* `display: contents` drops the button's box but NOT its own computed
+     `color` — a bare <button> gets the UA default (ButtonText, which
+     resolves to white against a dark color-scheme), and every descendant
+     text node was inheriting that instead of the row's actual text color.
+     Explicit `inherit` here is what used to come bundled with the flex
+     rule this replaced. */
+  color: inherit;
+  text-align: inherit;
+}
+
+.document-row__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.document-row__props {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.2rem;
+}
+
+/* --------------------------------------------------------------------------
+   Confirmation dialog — replaces window.confirm()
+   -------------------------------------------------------------------------- */
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  border: 0;
+  background: rgb(8 14 11 / 55%);
+  backdrop-filter: blur(2px);
+}
+
+.dialog {
+  width: min(28rem, 100%);
+  padding: 1.4rem 1.5rem 1.2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  text-align: left;
+}
+
+.dialog h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.dialog p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+/* El campo que sustituye a `window.prompt()`: con etiqueta propia, sitio para
+   varias líneas y la posibilidad de marcarse como obligatorio — tres cosas que
+   el diálogo nativo del navegador no tiene. */
+.dialog__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 1rem;
+}
+
+.dialog__field > span {
+  color: var(--text-soft);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.dialog__field em {
+  color: var(--text-soft);
+  font-style: normal;
+  font-weight: 500;
+}
+
+.dialog__field input,
+.dialog__field textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.86rem;
+}
+
+.dialog__field textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.dialog__actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-top: 1.2rem;
+}
+
+.dialog__actions .button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* --------------------------------------------------------------------------
+   Preferences, uploader, ranked lists
+   -------------------------------------------------------------------------- */
+
+.preferences {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.preference-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.preference-card__text h2 {
+  margin: 0 0 0.3rem;
+  font-size: 1rem;
+}
+
+.preference-card__text p {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.preference-card__value {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  color: var(--text-soft);
+  font-size: 0.88rem;
+}
+
+.switch {
+  display: inline-flex;
+  gap: 0.6rem;
+  align-items: center;
+  border: 0;
+  background: none;
+  color: var(--text-soft);
+  font-size: 0.85rem;
+}
+
+.switch__track {
+  position: relative;
+  display: block;
+  width: 42px;
+  height: 24px;
+  border-radius: 99px;
+  background: var(--surface-muted);
+  transition: background 140ms ease;
+}
+
+.switch__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition: transform 140ms ease;
+}
+
+.switch[aria-checked='true'] .switch__track {
+  background: var(--primary);
+}
+
+.switch[aria-checked='true'] .switch__thumb {
+  transform: translateX(18px);
+}
+
+.uploader {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.uploader__properties h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+}
+
+.uploader__properties > p {
+  max-width: 62ch;
+  margin: 0 0 0.75rem;
+  color: var(--text-soft);
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.classification-field {
+  --classification-color: #d6a400;
+  --classification-halo: rgb(214 164 0 / 14%);
+}
+
+.classification-field[data-level='publico'] {
+  --classification-color: #26855b;
+  --classification-halo: rgb(38 133 91 / 13%);
+}
+
+.classification-field[data-level='interno'] {
+  --classification-color: #d6a400;
+  --classification-halo: rgb(214 164 0 / 14%);
+}
+
+.classification-field[data-level='confidencial'] {
+  --classification-color: #df7925;
+  --classification-halo: rgb(223 121 37 / 14%);
+}
+
+.classification-field[data-level='restringido'] {
+  --classification-color: #c63d47;
+  --classification-halo: rgb(198 61 71 / 14%);
+}
+
+.classification-select {
+  position: relative;
+  border-radius: var(--radius-sm);
+  box-shadow:
+    -4px 0 0 var(--classification-color),
+    0 5px 16px var(--classification-halo);
+  transition: box-shadow 160ms ease;
+}
+
+.classification-select__indicator {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 0.9rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--classification-color);
+  box-shadow: 0 0 0 1px var(--classification-color);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.classification-select select {
+  position: relative;
+  padding-left: 2.1rem;
+  border-color: color-mix(in srgb, var(--classification-color) 42%, #ccd2df);
+  background: var(--surface);
+}
+
+.classification-select:focus-within {
+  box-shadow:
+    -4px 0 0 var(--classification-color),
+    0 0 0 4px var(--classification-halo),
+    0 7px 18px var(--classification-halo);
+}
+
+.uploader__actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.upload-feedback {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  animation: upload-feedback-in 240ms ease-out both;
+}
+
+.upload-feedback > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.upload-feedback strong {
+  font-size: 0.86rem;
+}
+
+.upload-feedback small {
+  color: var(--text-soft);
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+.upload-feedback--loading {
+  border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
+  background: color-mix(in srgb, var(--primary) 6%, var(--surface));
+}
+
+.upload-feedback--success {
+  border-color: color-mix(in srgb, var(--success) 38%, var(--border));
+  background: color-mix(in srgb, var(--success) 7%, var(--surface));
+}
+
+.upload-feedback__spinner,
+.upload-feedback__check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+}
+
+.upload-feedback__spinner {
+  border: 3px solid color-mix(in srgb, var(--primary) 20%, transparent);
+  border-top-color: var(--primary);
+  animation: upload-spinner 760ms linear infinite;
+}
+
+.upload-feedback__check {
+  color: #fff;
+  background: var(--success);
+  animation: upload-success-pop 420ms cubic-bezier(0.2, 0.85, 0.35, 1.3) both;
+}
+
+@keyframes upload-spinner {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes upload-feedback-in {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes upload-success-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upload-feedback,
+  .upload-feedback__check {
+    animation: none;
+  }
+
+  .upload-feedback__spinner {
+    animation-duration: 1.5s;
+  }
+}
+
+.ranked-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ranked-list li {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.88rem;
+}
+
+.ranked-list li:last-child {
+  border-bottom: 0;
+}
+
+.ranked-list li > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ranked-list em {
+  flex: none;
+  color: var(--text-soft);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   History cards with real titles
+   -------------------------------------------------------------------------- */
+
+.history-card__main {
+  display: flex;
+  flex: 1;
+  gap: 0.75rem;
+  align-items: center;
+  min-width: 0;
+  padding: 0.85rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.history-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.history-card__preview {
+  color: var(--text-soft);
+  font-size: 0.83rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Floating toasts
+   --------------------------------------------------------------------------
+   Centred under the top bar: every page keeps its title on the left and its
+   actions on the right, so the middle is the one strip a toast can occupy
+   without covering a control. Fixed positioning also keeps notices out of the
+   layout, which is what stopped them from stealing width from the chat.
+   -------------------------------------------------------------------------- */
+
+/* Abajo a la derecha y del ancho de su texto. Antes ocupaba 32rem fijos
+   centrados bajo `calc(72px + 1rem)`: esa barra superior está oculta en
+   escritorio, así que el aviso caía encima del título de la página, y con el
+   ancho fijo la × quedaba a media pantalla del mensaje que cerraba. Aquí abajo
+   no tapa ni el título ni las acciones, que viven arriba. */
+.toast-layer {
+  position: fixed;
+  z-index: 300;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  max-width: min(26rem, calc(100vw - 2.5rem));
+  pointer-events: none;
+}
+
+.toast-layer > * {
+  pointer-events: auto;
+}
+
+.toast-layer .notice {
+  width: max-content;
+  max-width: 100%;
+  margin-bottom: 0;
+  box-shadow: var(--shadow-md);
+  animation: toast-in 180ms ease-out both;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 720px) {
+  .toast-layer {
+    right: 1rem;
+    bottom: 1rem;
+    left: 1rem;
+    align-items: stretch;
+    max-width: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Icons
+   -------------------------------------------------------------------------- */
+
+.icon {
+  display: block;
+  flex: none;
+}
+
+app-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+/* --------------------------------------------------------------------------
+   Carpetas: breadcrumb, formulario de creación, filas de carpeta y el
+   selector "Mover a…" de cada documento.
+   -------------------------------------------------------------------------- */
+
+.page-heading__actions {
+  display: flex;
+  flex: none;
+  gap: 0.6rem;
+}
+
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: -0.35rem 0 1rem;
+  padding: 0.15rem 0;
+  color: var(--text-soft);
+}
+
+.breadcrumb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.4rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.breadcrumb-item:hover {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.breadcrumb-item.is-current {
+  color: var(--primary-dark);
+  font-weight: 800;
+  cursor: default;
+}
+
+.breadcrumb-item.is-current:hover {
+  background: transparent;
+}
+
+.new-folder-form {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.new-folder-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.document-row--folder {
+  cursor: pointer;
+}
+
+.document-row__type--folder {
+  color: var(--warning);
+  background: var(--badge-warning-bg);
+}
+
+.document-row__move {
+  width: 100%;
+  min-width: 0;
+  padding: 0.35rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-soft);
+  font-size: 0.72rem;
+}
+
+.icon-button--bordered {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.icon-button--bordered:hover {
+  border-color: var(--primary);
+  background: var(--surface-soft);
+}
+
+/* Nivel de confidencialidad de un documento — mismo vocabulario que el
+   selector de carga y el de habilitación de usuarios (Público/Interno/
+   Confidencial/Restringido), para que el color signifique lo mismo en toda
+   la app. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.chip--publico {
+  background: var(--badge-success-bg);
+  color: var(--success);
+}
+
+.chip--interno {
+  background: var(--surface-muted);
+  color: var(--info);
+}
+
+.chip--confidencial {
+  background: var(--badge-warning-bg);
+  color: var(--warning);
+}
+
+.chip--restringido {
+  background: var(--badge-danger-bg);
+  color: var(--danger);
+}
+
+/* El ciclo de conocimiento no es una clasificación, así que tiene su propio par
+   de colores: reutilizar los de arriba haría que el mismo verde significara
+   "público" en una columna y "almacenado" en la de al lado. */
+.chip--estado {
+  background: var(--badge-success-bg);
+  color: var(--success);
+}
+
+.chip--estado-obsoleto {
+  background: var(--surface-muted);
+  color: var(--text-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

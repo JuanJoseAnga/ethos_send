@@ -1,0 +1,4 @@
+{
+  "apiUrl": "$NEXUS_BROWSER_API_URL",
+  "requestTimeoutSeconds": $UI_REQUEST_TIMEOUT_SECONDS
+}

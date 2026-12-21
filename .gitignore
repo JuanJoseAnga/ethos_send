@@ -1,0 +1,24 @@
+# --- Datos privados: NUNCA al repositorio -------------------------------
+# Sesiones de WhatsApp Web (perfiles de Chrome con la sesión iniciada)
+whatsapp_user_data*/
+# Base de control (usuarios, hashes), claves JWT, config con claves de IA, cuentas, colas
+datos/
+# Archivos de clientes, reportes con teléfonos e historial de envíos
+uploads/
+reportes/
+resultados_envio.csv
+Plantilla_Envio_Chats_WhatsApp.csv
+debug/
+# Respaldos locales con datos reales
+_respaldo_antes_de_nexus/
+.env
+*.pem
+
+# --- Generado -----------------------------------------------------------
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+agent-ui/node_modules/
+agent-ui/dist/
+agent-ui/.angular/

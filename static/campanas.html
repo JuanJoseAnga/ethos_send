@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ethonik · Campañas</title>
+<link rel="icon" type="image/png" href="/static/favicon.png">
+<script src="/static/puente-auth.js"></script>
+<style>
+  .embebido .top { display:none; }   /* dentro de la carcasa de Nexus el menu es el de la carcasa */
+  .embebido body { background:transparent; }
+  :root {
+    --bg:#f5f7f6; --card:#fff; --text:#1d2723; --muted:#6a7773; --line:#e3e8e5; --soft:#f0f3f1;
+    --brand:#0d4a2d; --brand-d:#07331e; --brand-soft:#eaf6dd; --danger:#c0392b; --lime:#8cdc00; --on-brand:#fff;
+    --ok-bg:#e9f6dc; --err-bg:#fbe9e7; --warn-bg:#fff4dc; --grey-bg:#e9ecea; --warn-fg:#8a6100; --shadow:0 1px 2px rgba(20,40,32,.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(.embebido) { --bg:#0f1412; --card:#171e1b; --text:#e8eeeb; --muted:#94a49d; --line:#27312d; --soft:#1e2723;
+            --brand:#8cdc00; --brand-d:#a4ec28; --brand-soft:#1e2d12; --on-brand:#0a2414; --ok-bg:#1d2e12; --err-bg:#3a1f1b;
+            --warn-bg:#3a2f14; --grey-bg:#262e2a; --warn-fg:#e6b84a; --shadow:none; }
+  }
+  :root.embebido.oscuro { --bg:#0f1412; --card:#171e1b; --text:#e8eeeb; --muted:#94a49d; --line:#27312d; --soft:#1e2723;
+            --brand:#8cdc00; --brand-d:#a4ec28; --brand-soft:#1e2d12; --on-brand:#0a2414; --ok-bg:#1d2e12; --err-bg:#3a1f1b;
+            --warn-bg:#3a2f14; --grey-bg:#262e2a; --warn-fg:#e6b84a; --shadow:none; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:var(--brand); }
+  .top { position:sticky; top:0; z-index:5; background:color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter:blur(8px); border-bottom:1px solid var(--line);
+         display:flex; align-items:center; gap:18px; padding:0 24px; height:54px; }
+  .top::after { content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:linear-gradient(90deg,var(--brand),var(--lime) 55%,transparent); opacity:.85; }
+  .top img { height:30px; mix-blend-mode:multiply; }
+  @media (prefers-color-scheme: dark) { .top img { mix-blend-mode:normal; filter:brightness(0) invert(1) sepia(1) hue-rotate(40deg) saturate(4); } }
+  .top nav { display:flex; gap:4px; flex:1; flex-wrap:wrap; }
+  .top nav a { padding:6px 12px; border-radius:8px; color:var(--text); text-decoration:none; font-size:13.5px; }
+  .top nav a:hover { background:var(--soft); }
+  .top nav a.act { background:var(--soft); font-weight:600; box-shadow:inset 0 -2px 0 var(--lime); }
+  .yo { font-size:13px; color:var(--muted); display:flex; gap:10px; align-items:center; }
+  .page { max-width:1100px; margin:0 auto; padding:22px 20px 70px; }
+  h1 { font-size:22px; margin:0 0 4px; letter-spacing:-.01em; } h2 { font-size:15.5px; margin:0; }
+  .sub { color:var(--muted); margin:0 0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); margin-bottom:16px; }
+  .card-h { display:flex; align-items:center; gap:10px; padding:13px 18px; border-bottom:1px solid var(--line); }
+  .card-h .sp { flex:1; }
+  .card-b { padding:16px 18px; } .card-b > :first-child { margin-top:0; } .card-b > :last-child { margin-bottom:0; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--muted); font-weight:500; }
+  input, select, textarea { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 11px; font:inherit; font-size:14px; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--brand); box-shadow:0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent); }
+  textarea { width:100%; min-height:120px; resize:vertical; line-height:1.5; }
+  input[type=checkbox] { accent-color:var(--brand); width:15px; height:15px; padding:0; }
+  button { font:inherit; cursor:pointer; }
+  button.primary { background:var(--brand); color:var(--on-brand); border:1px solid var(--brand); border-radius:8px; padding:8px 18px; font-weight:600; }
+  button.primary:hover:not(:disabled) { background:var(--brand-d); }
+  button.sec { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 14px; font-weight:500; }
+  button.sec:hover:not(:disabled) { border-color:var(--brand); color:var(--brand); }
+  button.bad { background:var(--card); color:var(--danger); border:1px solid var(--danger); border-radius:8px; padding:7px 14px; font-weight:500; }
+  button.sm { padding:5px 11px; font-size:13px; } button:disabled { opacity:.5; cursor:not-allowed; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin-top:12px; } .row > label { flex:1 1 160px; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; align-items:center; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:99px; font-size:12px; font-weight:600; background:var(--grey-bg); color:var(--muted); white-space:nowrap; }
+  .b-ok { background:var(--ok-bg); color:var(--brand); } .b-warn { background:var(--warn-bg); color:var(--warn-fg); } .b-bad { background:var(--err-bg); color:var(--danger); }
+  .msg { padding:10px 14px; border-radius:8px; margin:12px 0; font-size:13.5px; }
+  .msg.err { background:var(--err-bg); color:var(--danger); } .msg.info { background:var(--warn-bg); color:var(--warn-fg); } .msg.ok { background:var(--ok-bg); color:var(--brand); }
+  .hint { font-size:12.5px; color:var(--muted); margin-top:8px; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.06em; background:var(--soft); }
+  tr.clic { cursor:pointer; } tr.clic:hover td { background:var(--soft); }
+  .stepper { display:flex; gap:4px; margin:0 0 16px; flex-wrap:wrap; }
+  .stepper div { flex:1 1 110px; padding:8px 10px; border-radius:8px; background:var(--soft); font-size:12px; color:var(--muted); border-bottom:3px solid transparent; }
+  .stepper div.hecho { color:var(--brand); background:var(--ok-bg); } .stepper div.act { color:var(--text); font-weight:600; border-bottom-color:var(--lime); background:var(--card); border:1px solid var(--line); border-bottom:3px solid var(--lime); }
+  .check { display:flex; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); align-items:flex-start; } .check:last-child { border:0; }
+  .check .ic { flex:none; width:20px; height:20px; border-radius:50%; display:grid; place-items:center; font-size:12px; font-weight:700; margin-top:1px; }
+  .check.ok .ic { background:var(--brand); color:var(--on-brand); } .check.no .ic { background:var(--danger); color:#fff; } .check.aviso .ic { background:var(--warn-fg); color:#fff; }
+  .check small { display:block; color:var(--muted); }
+  .wa { background:var(--ok-bg); border-left:3px solid var(--brand); border-radius:10px; padding:11px 14px; white-space:pre-wrap; margin-top:10px; }
+  .wa small { display:block; color:var(--muted); font-weight:600; margin-bottom:3px; }
+  .kv { display:grid; grid-template-columns:150px 1fr; gap:6px 14px; } .kv dt { color:var(--muted); font-size:12.5px; } .kv dd { margin:0; }
+  .ev { font-size:12.5px; padding:5px 0; border-bottom:1px solid var(--line); display:flex; gap:10px; } .ev time { color:var(--muted); flex:none; width:128px; } .ev b { font-weight:600; }
+  pre.correo { white-space:pre-wrap; font:12.5px/1.5 ui-monospace,Menlo,monospace; background:var(--soft); padding:12px; border-radius:8px; max-height:260px; overflow:auto; }
+  .login { max-width:360px; margin:12vh auto; }
+  .md h2 { font-size:14px; margin:14px 0 4px; } .md p { margin:0 0 8px; white-space:pre-wrap; }
+  details > summary { cursor:pointer; font-weight:600; padding:2px 0; }
+  .bar { height:8px; background:var(--soft); border-radius:99px; overflow:hidden; } .bar > div { height:100%; background:linear-gradient(90deg,var(--brand),var(--lime)); border-radius:99px; transition:width .3s; }
+  @media (max-width:700px) { .top { padding:0 12px; gap:8px; } .page { padding:14px 12px 60px; } .kv { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div id="raiz"></div>
+<script>
+// ---------------------------------------------------------------- utilidades
+const h = (tag, attrs = {}, ...hijos) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e[k] = v;
+    else if (k === 'value') e.value = v;
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+  }
+  hijos.flat(Infinity).forEach(x => { if (x === null || x === undefined || x === false) return; e.append(x.nodeType ? x : document.createTextNode(String(x))); });
+  return e;
+};
+async function api(url, opts = {}) {
+  opts.headers = Object.assign({ 'X-Campanas': '1' }, opts.headers || {});
+  if (opts.json !== undefined) { opts.method = opts.method || 'POST'; opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(opts.json); }
+  const r = await fetch(url, opts); let d = {};
+  try { d = await r.json(); } catch (e) {}
+  return { ok: r.ok, status: r.status, d };
+}
+const post = (url, json) => api(url, { json });
+const fmt = s => (s || '').replace('T', ' ').slice(0, 16);
+
+const ESTADO = {
+  RECIBIDA: ['Recibida', ''], EN_REVISION: ['En revisión', 'b-warn'], FALTAN_DATOS: ['Faltan datos', 'b-warn'], EN_CREACION: ['Creando', 'b-warn'],
+  EN_VALIDACION: ['En validación', 'b-warn'], REVISION_AREA: ['Revisión del área', 'b-warn'], POR_APROBAR: ['Por aprobar', 'b-warn'], APROBADA: ['Aprobada', 'b-ok'], PROGRAMADA: ['Programada', 'b-ok'],
+  ENVIANDO: ['Enviando', 'b-ok'], ENVIADA: ['Enviada', 'b-ok'], EN_ANALISIS: ['En análisis', 'b-ok'], CERRADA: ['Cerrada', ''], CANCELADA: ['Cancelada', 'b-bad'], DESCARTADA: ['Descartada', 'b-bad'],
+};
+const badge = (e, extra) => { const [t, c] = ESTADO[e] || [e, '']; return h('span', { class: 'badge ' + c }, t + (extra ? ' · ' + extra : '')); };
+const PASOS = [['1. Recepción', ['RECIBIDA']], ['2. Revisión', ['EN_REVISION', 'FALTAN_DATOS']], ['3. Creación', ['EN_CREACION']], ['4. Validación', ['EN_VALIDACION']],
+  ['5. Revisión del área', ['REVISION_AREA']], ['6. Aprobación', ['POR_APROBAR', 'APROBADA']], ['7. Envío', ['PROGRAMADA', 'ENVIANDO', 'ENVIADA']], ['8. Revisión', ['EN_ANALISIS']], ['9. Cierre', ['CERRADA']]];
+const paso = e => PASOS.findIndex(p => p[1].includes(e));
+
+// ---------------------------------------------------------------- estado global
+let sesion = null, hayUsuarios = true, vista = 'lista', actual = null, det = null, lista = [], timer = null, aviso = null;
+const borr = { mensaje: null, comentario: '', version: 0, cambios: '', nota: '', devolucion: '', paraAprobador: '' };
+
+function mostrar(txt, tipo = 'err') { aviso = txt ? { txt, tipo } : null; pintarAviso(); }
+function pintarAviso() {
+  const c = document.getElementById('aviso'); if (!c) return; c.replaceChildren();
+  if (aviso) c.append(h('div', { class: 'msg ' + aviso.tipo }, aviso.txt));
+}
+async function ir(v, cod) {
+  vista = v; actual = cod || null; det = null; mostrar('');
+  if (v === 'detalle') location.hash = '#/' + cod; else location.hash = v === 'lista' ? '' : '#' + v;
+  await cargar(); render(); sondear();
+}
+function sondear() { clearInterval(timer); timer = setInterval(async () => { if (!sesion) return; const antes = firma(); await cargar(); if (antes !== firma() && !enEdicion()) render(); }, 3000); }
+// los ejemplos de variantes al azar cambian en cada consulta: no cuentan como cambio
+const firma = () => JSON.stringify([det && Object.assign({}, det, { ejemplos: null }), lista]);
+const enEdicion = () => { const a = document.activeElement; return a && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName); };
+
+async function cargar() {
+  if (!sesion) return;
+  if (vista === 'detalle' && actual) { const r = await api('/api/campanas/' + actual); if (r.ok) { det = r.d; if (borr.version !== det.version_actual || borr.cod !== actual) { borr.mensaje = null; borr.version = det.version_actual; borr.cod = actual; } } else if (r.status === 404) ir('lista'); }
+  else if (vista === 'lista') { const r = await api('/api/campanas'); if (r.ok) lista = r.d; }
+  else if (vista === 'aprendizaje') { const r = await api('/api/aprendizajes'); if (r.ok) lista = r.d; }
+}
+
+async function iniciar() {
+  const r = await api('/api/v1/auth/yo'); sesion = r.ok ? { nombre: r.d.nombre, rol: r.d.rol, puede: r.d.permisos || [] } : null;
+  const hs = location.hash;
+  if (hs.startsWith('#/CAMP-')) { vista = 'detalle'; actual = hs.slice(2); } else if (['#nueva', '#aprendizaje', '#config', '#usuarios'].includes(hs)) vista = hs.slice(1);
+  await cargar(); render(); sondear();
+}
+
+// ---------------------------------------------------------------- estructura
+function render() {
+  const raiz = document.getElementById('raiz'); raiz.replaceChildren();
+  if (!sesion) return raiz.append(h('p', { class: 'sub' }, 'Cargando la sesión…'));
+  const apr = ['admin', 'aprobador'].includes(sesion.rol);
+  const nav = [['lista', 'Campañas'], ['nueva', '+ Nueva campaña'], ['aprendizaje', 'Estandarización']];
+  if (apr) nav.push(['config', 'Configuración']);
+  if (sesion.rol === 'admin') nav.push(['usuarios', 'Usuarios']);
+  raiz.append(
+    h('div', { class: 'top' }, h('img', { src: '/static/logo.png', alt: 'Ethonik' }),
+      h('nav', {}, nav.map(([v, t]) => h('a', { href: '#', class: vista === v || (vista === 'detalle' && v === 'lista') ? 'act' : '', onclick: e => { e.preventDefault(); ir(v); } }, t)),
+        h('a', { href: '/' }, '↗ Envío manual')),
+      h('div', { class: 'yo' }, `${sesion.nombre} · ${sesion.rol}`)),
+    h('div', { class: 'page' }, h('div', { id: 'aviso' }), vistaActual()));
+  pintarAviso();
+}
+function vistaActual() {
+  if (vista === 'nueva') return vistaNueva();
+  if (vista === 'aprendizaje') return vistaAprendizaje();
+  if (vista === 'config') return vistaConfig();
+  if (vista === 'usuarios') return vistaUsuarios();
+  if (vista === 'detalle') return det ? vistaDetalle(det) : h('p', {}, 'Cargando…');
+  return vistaLista();
+}
+
+// ---------------------------------------------------------------- lista
+function vistaLista() {
+  const filas = lista.map(c => h('tr', { class: 'clic', onclick: () => ir('detalle', c.codigo) },
+    h('td', {}, c.codigo), h('td', {}, c.asunto || '—'), h('td', {}, c.producto || '—'), h('td', {}, c.contactos || '—'),
+    h('td', {}, badge(c.estado, c.pausada ? 'pausada' : (c.tarea ? 'IA trabajando' : ''))), h('td', {}, fmt(c.actualizado))));
+  return h('div', {}, h('h1', {}, 'Campañas'), h('p', { class: 'sub' }, 'Del correo al reporte. La IA propone; una persona aprueba.'),
+    lista.length ? h('div', { class: 'card' }, h('table', {}, h('thead', {}, h('tr', {}, ['Código', 'Asunto', 'Producto', 'Contactos', 'Estado', 'Actualizada'].map(x => h('th', {}, x)))), h('tbody', {}, filas)))
+      : h('div', { class: 'card' }, h('div', { class: 'card-b' }, 'Todavía no hay campañas. Crea una con "+ Nueva campaña" (pega el correo) o configura el buzón en Configuración.')));
+}
+
+// ---------------------------------------------------------------- nueva
+function vistaNueva() {
+  const asunto = h('input', { type: 'text', placeholder: 'Ej. Curso de IA — promoción' }), rem = h('input', { type: 'text', placeholder: 'correo del solicitante (para pedirle datos)' }),
+    texto = h('textarea', { placeholder: 'Pega aquí el correo con la idea de la campaña…', style: 'min-height:180px' }),
+    archivos = h('input', { type: 'file', multiple: true }), prefijo = h('input', { type: 'text', placeholder: '593', size: 5 }),
+    eml = h('input', { type: 'file', accept: '.eml' });
+  const enviar = async ev => {
+    if (!eml.files[0] && texto.value.trim().length < 10) return mostrar('Sube el correo completo (.eml) o pega su texto');
+    ev.target.disabled = true; const fd = new FormData();
+    if (eml.files[0]) fd.append('correo', eml.files[0]);
+    fd.append('asunto', asunto.value); fd.append('remitente', rem.value); fd.append('texto', texto.value); fd.append('prefijo', prefijo.value);
+    [...archivos.files].forEach(f => fd.append('archivos', f));
+    const r = await api('/api/campanas', { method: 'POST', body: fd }); ev.target.disabled = false;
+    if (!r.ok) return mostrar(r.d.error); ir('detalle', r.d.codigo);
+  };
+  return h('div', {}, h('h1', {}, 'Nueva campaña'), h('p', { class: 'sub' }, 'Sube el correo tal como llegó o pega su texto y adjunta los archivos. La IA lo convierte en un brief estándar y pide lo que falte. Luego la revisa el área y la aprueba el equipo aprobador.'),
+    h('div', { class: 'card' }, h('div', { class: 'card-b' },
+      h('div', { class: 'row', style: 'margin-top:0' }, h('label', { style: 'flex-basis:100%' }, 'Opción 1 · Correo completo (.eml): se leen solo el asunto, el cuerpo, la lista de contactos, las imágenes y los PDF', eml)),
+      h('div', { class: 'hint', style: 'margin-top:-2px' }, 'Gmail: ⋮ → «Descargar mensaje». Outlook: arrastra el correo a una carpeta. Opción 2: llena los campos de abajo.'),
+      h('div', { class: 'row' }, h('label', {}, 'Asunto (opcional con .eml)', asunto), h('label', {}, 'Solicitante (correo)', rem)),
+      h('div', { class: 'row' }, h('label', { style: 'flex-basis:100%' }, 'Opción 2 · Correo recibido (texto pegado)', texto)),
+      h('div', { class: 'row' }, h('label', {}, 'Archivos extra: lista de contactos (CSV/Excel), imágenes o PDF', archivos), h('label', { style: 'flex:0 0 120px' }, 'Prefijo país', prefijo)),
+      h('div', { class: 'hint' }, 'Los CSV/Excel se toman como lista de contactos; imágenes y PDF como adjuntos del mensaje. El agente nunca ve nombres ni teléfonos, solo los nombres de las columnas.'),
+      h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: enviar }, 'Registrar y revisar')))));
+}
+
+// ---------------------------------------------------------------- detalle
+function accion(url, cuerpo, ok) {
+  return async ev => { const b = ev && ev.target; if (b) b.disabled = true; const r = await post(url, cuerpo === undefined ? {} : (typeof cuerpo === 'function' ? cuerpo() : cuerpo));
+    if (b) b.disabled = false; if (!r.ok) return mostrar(r.d.error); mostrar(ok || '', 'ok'); await cargar(); render(); };
+}
+function vistaDetalle(d) {
+  const U = '/api/campanas/' + d.codigo, apr = d.puede.aprobar, e = d.estado, p = paso(e);
+  const out = [];
+  out.push(h('div', { class: 'row', style: 'margin:0 0 4px;align-items:center' }, h('h1', { style: 'margin:0' }, d.codigo), badge(e, d.pausada ? 'pausada' : ''),
+    h('button', { class: 'sec sm', style: 'margin-left:auto', onclick: () => ir('lista') }, '← Volver')));
+  out.push(h('p', { class: 'sub' }, `${d.asunto || ''} · de ${d.remitente || '—'} · ${fmt(d.creado)}`));
+  out.push(h('div', { class: 'stepper' }, PASOS.map((x, i) => h('div', { class: i < p || e === 'CERRADA' ? 'hecho' : i === p ? 'act' : '' }, x[0]))));
+  if (d.tarea) out.push(h('div', { class: 'msg info' }, '⏳ ' + d.tarea + '… (se actualiza sola)'));
+  if (d.ultimo_error && !d.tarea) out.push(h('div', { class: 'msg err' }, d.ultimo_error, ' ', ['RECIBIDA', 'EN_REVISION', 'FALTAN_DATOS'].includes(e) ? h('button', { class: 'sec sm', onclick: accion(U + '/revisar') }, 'Reintentar revisión')
+    : e === 'EN_CREACION' ? h('button', { class: 'sec sm', onclick: accion(U + '/crear') }, 'Reintentar creación') : null));
+  const dev = d.anotaciones.find(x => x.tipo === 'devolucion' || x.tipo === 'confirmacion_area');
+  if (e === 'REVISION_AREA' && dev && dev.tipo === 'devolucion') out.push(h('div', { class: 'msg err' }, h('b', {}, `↩ Devuelta al área por ${dev.usuario}: `), dev.detalle, h('br'), h('small', {}, 'Corrige lo indicado (mensaje, lista, adjuntos o límites) y vuelve a confirmar.')));
+  else if (e === 'REVISION_AREA') out.push(h('div', { class: 'msg info' }, h('b', {}, 'Revisión del área: '), 'revisa lo que dejó la IA, edítalo si hace falta y confírmalo para enviarlo al equipo aprobador.'));
+  else if (e === 'POR_APROBAR' && dev && dev.tipo === 'confirmacion_area') out.push(h('div', { class: 'msg info' }, h('b', {}, `✓ Confirmada por el área (${dev.usuario}). `), 'Ahora la revisa el equipo aprobador: puede aprobar, devolver con anotaciones o cancelar.'));
+  if (!d.puede.ia) out.push(h('div', { class: 'msg info' }, 'La IA no está configurada (falta la clave de Groq). Pide a un administrador que la agregue en Configuración.'));
+
+  if (e === 'FALTAN_DATOS' || e === 'EN_REVISION') out.push(cardFaltan(d, U));
+  if (['EN_CREACION', 'EN_VALIDACION', 'REVISION_AREA', 'POR_APROBAR', 'APROBADA', 'PROGRAMADA', 'ENVIANDO', 'ENVIADA', 'EN_ANALISIS', 'CERRADA'].includes(e) && d.version) out.push(cardMensaje(d, U));
+  if (d.checklist.length) out.push(cardChecklist(d));
+  if (['REVISION_AREA', 'POR_APROBAR', 'EN_VALIDACION', 'APROBADA'].includes(e)) out.push(cardAprobacion(d, U, apr));
+  if (d.anotaciones.length || ['REVISION_AREA', 'POR_APROBAR', 'EN_VALIDACION', 'APROBADA'].includes(e)) out.push(cardAnotaciones(d, U));
+  if (['APROBADA', 'PROGRAMADA', 'ENVIANDO', 'ENVIADA', 'EN_ANALISIS', 'CERRADA'].includes(e)) out.push(cardEnvio(d, U, apr));
+  if (d.metricas) out.push(cardResultados(d, U, apr));
+  if (['EN_ANALISIS', 'CERRADA'].includes(e) || d.informe) out.push(cardInforme(d, U, apr));
+  out.push(h('div', { class: 'grid2' }, cardBrief(d, U), cardDatos(d, U)));
+  if (!['ENVIANDO', 'ENVIADA', 'EN_ANALISIS', 'CERRADA', 'CANCELADA', 'DESCARTADA'].includes(e) && apr)
+    out.push(h('div', { class: 'btns' }, h('button', { class: 'bad', onclick: async () => { const m = prompt('Motivo para cancelar (opcional):'); if (m === null) return; await accion(U + '/rechazar', { motivo: m })(); } }, 'Cancelar campaña')));
+  out.push(h('div', { class: 'card', style: 'margin-top:16px' }, h('div', { class: 'card-b' }, h('details', {}, h('summary', {}, 'Correo original y respuestas'), h('pre', { class: 'correo' }, d.correo_texto)))));
+  out.push(h('div', { class: 'card' }, h('div', { class: 'card-b' }, h('details', {}, h('summary', {}, `Historial (${d.eventos.length})`),
+    d.eventos.map(x => h('div', { class: 'ev' }, h('time', {}, fmt(x.ts)), h('div', {}, h('b', {}, x.usuario ? x.usuario + ': ' : ''), `[${x.tipo}] ${x.detalle}`)))))));
+  return h('div', {}, out);
+}
+
+function cardFaltan(d, U) {
+  const campos = {}; const inputs = d.faltantes.filter(f => f.campo !== 'contactos').map(f => {
+    const i = h('input', { type: 'text', placeholder: f.etiqueta }); campos[f.campo] = i; return h('label', {}, f.pregunta, i); });
+  const resp = h('textarea', { placeholder: 'Pega aquí la respuesta del solicitante…', style: 'min-height:80px' }), arch = h('input', { type: 'file', multiple: true });
+  const falta = d.faltantes.some(f => f.campo === 'contactos'), lista = h('input', { type: 'file', accept: '.csv,.xlsx,.xlsm,.txt' });
+  return h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', {}, 'Faltan datos para continuar')),
+    h('div', { class: 'card-b' }, h('p', {}, 'La IA no inventa datos. Esto es lo que falta' + (d.remitente.includes('@') ? ' (si el buzón está configurado, ya se le pidió al solicitante en un solo correo):' : ':')),
+      h('div', { class: 'row' }, inputs),
+      inputs.length ? h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: accion(U + '/brief', () => Object.fromEntries(Object.entries(campos).filter(([, i]) => i.value.trim()).map(([k, i]) => [k, i.value]))) }, 'Completar yo mismo')) : null,
+      falta ? h('div', { class: 'row' }, h('label', {}, 'Lista de contactos (CSV o Excel)', lista),
+        h('button', { class: 'sec', onclick: async ev => { if (!lista.files[0]) return mostrar('Elige el archivo'); const fd = new FormData(); fd.append('archivo', lista.files[0]);
+          ev.target.disabled = true; const r = await api(U + '/contactos', { method: 'POST', body: fd }); ev.target.disabled = false; if (!r.ok) return mostrar(r.d.error); await cargar(); render(); } }, 'Subir lista')) : null,
+      h('details', { style: 'margin-top:14px' }, h('summary', {}, 'Pegar la respuesta del solicitante'), h('div', { class: 'row' }, h('label', { style: 'flex-basis:100%' }, resp), h('label', {}, 'Adjuntos', arch)),
+        h('div', { class: 'btns' }, h('button', { class: 'sec', onclick: async ev => { const fd = new FormData(); fd.append('texto', resp.value); [...arch.files].forEach(f => fd.append('archivos', f));
+          ev.target.disabled = true; const r = await api(U + '/respuesta', { method: 'POST', body: fd }); ev.target.disabled = false; if (!r.ok) return mostrar(r.d.error); await cargar(); render(); } }, 'Enviar respuesta a la IA')))));
+}
+
+function cardBrief(d) {
+  const b = d.brief || {}, filas = [['Objetivo', b.objetivo], ['Producto / evento', b.producto], ['Público', b.publico], ['Llamado a la acción', b.llamado_accion], ['Fecha de envío', b.fecha_envio],
+    ['Fecha límite', b.fecha_limite], ['Oferta', b.hay_oferta ? [b.precio, b.promocion].filter(Boolean).join(' · ') : 'No'], ['Vigencia', b.vigencia], ['Condiciones', b.condiciones], ['Consentimiento', b.consentimiento], ['Tono', b.tono]];
+  return h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', {}, 'Brief estándar')), h('div', { class: 'card-b' },
+    Object.keys(b).length ? h('dl', { class: 'kv' }, filas.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v || h('span', { class: 'badge b-warn' }, 'falta'))])) : 'Todavía sin brief.'));
+}
+
+function cardDatos(d, U) {
+  const c = d.contactos, cols = c ? c.columnas : [];
+  const sel = (k, vacio) => { const s = h('select', {}, (vacio ? [h('option', { value: '' }, '(ninguna)')] : []), cols.map(x => h('option', { value: x }, x))); s.value = c[k] || ''; s.onchange = accion(U + '/contactos/columnas', () => ({ [k]: s.value })); return s; };
+  const editable = d.puede.editar || ['EN_CREACION'].includes(d.estado);
+  const nuevoCsv = h('input', { type: 'file', accept: '.csv,.xlsx,.xlsm,.txt' }), nuevoAdj = h('input', { type: 'file', multiple: true });
+  return h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', {}, 'Contactos y adjuntos')), h('div', { class: 'card-b' },
+    c ? [h('p', {}, h('b', {}, c.archivo), ` · ${c.total} filas`),
+      editable ? h('div', { class: 'row', style: 'margin-top:0' }, h('label', {}, 'Columna del número', sel('col_numero')), h('label', {}, 'Columna del nombre', sel('col_nombre', true)), h('label', {}, 'Adjunto por contacto', sel('col_adjunto', true))) : null]
+      : h('p', {}, 'Sin lista de contactos.'),
+    editable ? h('div', { class: 'row' }, h('label', {}, c ? 'Reemplazar lista' : 'Subir lista', nuevoCsv), h('button', { class: 'sec sm', onclick: async ev => { if (!nuevoCsv.files[0]) return; const fd = new FormData(); fd.append('archivo', nuevoCsv.files[0]); fd.append('prefijo', c ? c.prefijo : '');
+      ev.target.disabled = true; const r = await api(U + '/contactos', { method: 'POST', body: fd }); ev.target.disabled = false; if (!r.ok) return mostrar(r.d.error); await cargar(); render(); } }, 'Subir')) : null,
+    h('h2', { style: 'margin-top:16px;font-size:13px' }, 'Adjuntos'),
+    d.adjuntos.length ? h('ul', { style: 'padding-left:18px;margin:6px 0' }, d.adjuntos.map(a => h('li', {}, a.nombre, a.existe ? '' : ' (falta el archivo)', ' ',
+      editable ? h('button', { class: 'sec sm', onclick: async () => { const r = await api(U + '/adjuntos/' + encodeURIComponent(a.id), { method: 'DELETE' }); if (!r.ok) return mostrar(r.d.error); await cargar(); render(); } }, 'Quitar') : null))) : h('p', { class: 'hint' }, 'Sin adjuntos (irá solo texto).'),
+    editable ? h('div', { class: 'row' }, h('label', {}, 'Agregar imágenes o PDF', nuevoAdj), h('button', { class: 'sec sm', onclick: async ev => { const fd = new FormData(); [...nuevoAdj.files].forEach(f => fd.append('archivos', f)); if (!nuevoAdj.files.length) return;
+      ev.target.disabled = true; const r = await api(U + '/adjuntos', { method: 'POST', body: fd }); ev.target.disabled = false; if (!r.ok) return mostrar(r.d.error); await cargar(); render(); } }, 'Subir')) : null));
+}
+
+function cardMensaje(d, U) {
+  const v = d.version, edit = d.puede.editar, ta = h('textarea', { style: 'min-height:150px' }, '');
+  ta.value = borr.mensaje !== null ? borr.mensaje : v.mensaje; ta.readOnly = !edit; ta.oninput = () => { borr.mensaje = ta.value; };
+  return h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', {}, `Mensaje · versión ${v.n}`), h('span', { class: 'badge' }, v.origen === 'ia' ? 'IA' : v.origen), h('span', { class: 'sp' }),
+    d.versiones.length > 1 ? h('span', { class: 'hint', style: 'margin:0' }, `${d.versiones.length} versiones en total`) : null),
+    h('div', { class: 'card-b' }, v.nota ? h('div', { class: 'msg info', style: 'margin-top:0' }, h('b', {}, 'Nota del agente: '), v.nota) : null, ta,
+      h('div', { class: 'hint' }, 'Formato: {{name|cliente}} (variable con valor por defecto) · {Hola|Buenas|Qué tal} (variante al azar) · *negrita*.'),
+      edit ? h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: async ev => { const r = await post(U + '/editar', { mensaje: ta.value }); if (!r.ok) return mostrar(r.d.error); borr.mensaje = null; mostrar('Guardado como una versión nueva. Se repitió la validación.', 'ok'); await cargar(); render(); } }, 'Guardar edición manual'),
+        v.alternativa ? h('button', { class: 'sec', onclick: accion(U + '/usar_alternativa', {}, 'Ahora se usa la alternativa') }, 'Usar la alternativa del agente') : null) : null,
+      v.alternativa && edit ? h('details', { style: 'margin-top:10px' }, h('summary', {}, 'Ver alternativa'), h('div', { class: 'wa' }, v.alternativa)) : null,
+      d.ejemplos.length ? [h('h2', { style: 'margin-top:16px;font-size:13px' }, 'Cómo lo verán (primeros contactos)'), d.ejemplos.map(x => h('div', { class: 'wa' }, h('small', {}, 'Para ' + x.para), x.texto))] : null));
+}
+
+function cardChecklist(d) {
+  const e = d.estimacion;
+  return h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', {}, 'Validación automática'), h('span', { class: 'badge ' + (d.aprobable ? 'b-ok' : 'b-bad') }, d.aprobable ? 'Todo en verde' : 'Hay reglas en rojo')),
+    h('div', { class: 'card-b' }, d.checklist.map(i => h('div', { class: 'check ' + (i.ok ? 'ok' : i.bloquea ? 'no' : 'aviso') }, h('span', { class: 'ic' }, i.ok ? '✓' : i.bloquea ? '✕' : '!'),
+      h('div', {}, i.titulo, i.detalle ? h('small', {}, i.detalle) : null))),
+      e ? h('div', { class: 'hint' }, `Destinatarios: ${e.destinatarios} · capacidad ≈ ${e.por_dia}/día con las cuentas elegidas · duración estimada: ${e.dias} día(s).`) : null));
+}
+
+function cardAprobacion(d, U, apr) {
+  const num = h('input', { type: 'text', placeholder: '593999123456', value: localStorage.getItem('numeroPrueba') || '' }); num.oninput = () => { try { localStorage.setItem('numeroPrueba', num.value); } catch (e) {} };
+  const com = h('textarea', { placeholder: 'Ej. hazlo más corto y menciona que quedan pocos cupos…', style: 'min-height:70px' }); com.value = borr.comentario; com.oninput = () => { borr.comentario = com.value; };
+  const cfg = d.cfg, chk = (k, t) => { const c = h('input', { type: 'checkbox' }); c.checked = !!cfg[k]; c.onchange = () => guardarCfg({ [k]: c.checked }); return h('label', { class: 'check', style: 'flex-direction:row;color:var(--text);padding:0' }, c, t); };
+  const guardarCfg = async cambios => { const r = await post(U + '/config', cambios); if (!r.ok) return mostrar(r.d.error); await cargar(); render(); };
+  const numCfg = (k, t) => { const i = h('input', { type: 'number', min: 0, value: cfg[k] }); i.onchange = () => guardarCfg({ [k]: Number(i.value) }); return h('label', {}, t, i); };
+  const cuentas = d.cuentas.map(c => { const x = h('input', { type: 'checkbox' }); x.checked = cfg.cuentas.includes(c.id);
+    x.onchange = () => { const ids = d.cuentas.map(y => y.id).filter(id => id === c.id ? x.checked : cfg.cuentas.includes(id)); guardarCfg({ cuentas: ids }); };
+    return h('label', { class: 'check', style: 'flex-direction:row;color:var(--text);padding:0' }, x, c.nombre + (c.telefono ? ' · +' + c.telefono : ' · número sin detectar')); });
+  return h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', {}, d.estado === 'REVISION_AREA' ? 'Revisión del área' : 'Prueba y aprobación'), d.estado === 'APROBADA' ? h('span', { class: 'badge b-ok' }, `Aprobada por ${d.aprobado_por}`) : null),
+    h('div', { class: 'card-b' },
+      h('div', { class: 'row', style: 'margin-top:0' }, h('label', {}, 'Tu número de WhatsApp (prueba)', num),
+        h('button', { class: 'sec', disabled: d.ocupado, onclick: async ev => { ev.target.disabled = true; const r = await post(U + '/prueba', { numero: num.value }); ev.target.disabled = false; if (!r.ok) return mostrar(r.d.error); mostrar('Enviando la prueba… revisa tu WhatsApp (puede abrirse la ventana de WhatsApp Web).', 'info'); } }, 'Enviarme una prueba'),
+        d.prueba_hecha ? h('span', { class: 'badge b-ok' }, '✓ Prueba enviada de esta versión') : h('span', { class: 'badge b-warn' }, d.exigir_prueba ? 'Falta la prueba de esta versión' : 'Prueba recomendada')),
+      h('div', { class: 'row' }, h('label', { style: 'flex-basis:100%' }, `Pedir cambios a la IA (quedan ${d.ronda_restantes} de 3 rondas; después se edita a mano)`, com)),
+      h('div', { class: 'btns' }, h('button', { class: 'sec', disabled: d.ronda_restantes === 0 || !!d.tarea, onclick: async ev => { const t = com.value; ev.target.disabled = true; const r = await post(U + '/cambios', { comentario: t }); ev.target.disabled = false; if (!r.ok) return mostrar(r.d.error); borr.comentario = ''; await cargar(); render(); } }, 'Pedir cambios'),
+        apr && d.estado === 'POR_APROBAR' ? h('button', { class: 'primary', disabled: !d.aprobable || (d.exigir_prueba && !d.prueba_hecha), onclick: accion(U + '/aprobar', {}, 'Campaña aprobada') }, 'Aprobar esta versión') : null),
+      d.estado === 'REVISION_AREA' ? h('div', { class: 'row' }, h('label', { style: 'flex-basis:100%' }, 'Nota para el equipo aprobador (opcional)', (() => { const t = h('textarea', { style: 'min-height:55px', placeholder: 'Ej. Ya validamos la lista con ventas; el precio es el de la promo vigente.' }); t.value = borr.paraAprobador; t.oninput = () => { borr.paraAprobador = t.value; }; return t; })())) : null,
+      d.estado === 'REVISION_AREA' ? h('div', { class: 'btns' }, h('button', { class: 'primary', disabled: !d.aprobable || !!d.tarea, onclick: async ev => { ev.target.disabled = true; const r = await post(U + '/confirmar_area', { nota: borr.paraAprobador }); ev.target.disabled = false; if (!r.ok) return mostrar(r.d.error); borr.paraAprobador = ''; mostrar('Enviada al equipo aprobador', 'ok'); await cargar(); render(); } }, 'Confirmar y enviar a aprobación')) : null,
+      ['POR_APROBAR', 'APROBADA'].includes(d.estado) && apr ? h('div', { class: 'row' }, h('label', { style: 'flex-basis:100%' }, 'Devolver al área con anotaciones (obligatorio para devolver)', (() => { const t = h('textarea', { style: 'min-height:60px', placeholder: 'Ej. El precio no coincide con la imagen; quitar el segundo llamado a la acción.' }); t.value = borr.devolucion; t.oninput = () => { borr.devolucion = t.value; }; return t; })())) : null,
+      ['POR_APROBAR', 'APROBADA'].includes(d.estado) && apr ? h('div', { class: 'btns' }, h('button', { class: 'bad', onclick: async ev => { ev.target.disabled = true; const r = await post(U + '/devolver', { nota: borr.devolucion }); ev.target.disabled = false; if (!r.ok) return mostrar(r.d.error); borr.devolucion = ''; mostrar('Devuelta al área', 'ok'); await cargar(); render(); } }, '↩ Devolver al área')) : null,
+      !apr && ['POR_APROBAR', 'APROBADA'].includes(d.estado) ? h('div', { class: 'hint' }, 'Está con el equipo aprobador. Si hay que cambiar algo, ellos la devuelven al área con anotaciones.') : null,
+      !apr && d.estado === 'REVISION_AREA' ? h('div', { class: 'hint' }, 'Después de confirmarla, solo el equipo aprobador (aprobador o administrador) puede aprobarla y enviarla.') : null,
+      h('div', { class: 'hint' }, 'La aprobación vale solo para esta versión exacta: si cambia el texto, la lista, los adjuntos o los límites, hay que aprobar de nuevo.'),
+      h('details', { style: 'margin-top:12px' }, h('summary', {}, 'Cuentas y límites de envío'),
+        h('div', { class: 'row' }, h('div', {}, h('div', { class: 'hint', style: 'margin:0 0 4px' }, 'Cuentas'), cuentas)),
+        h('div', { class: 'row' }, numCfg('lim_hora', 'Máx. por hora y cuenta'), numCfg('lim_dia', 'Máx. por día y cuenta'), numCfg('delay_min', 'Pausa mín (s)'), numCfg('delay_max', 'Pausa máx (s)')),
+        h('div', { class: 'row' }, chk('calentamiento', 'Calentamiento (cuenta nueva)'), chk('horario', 'Solo entre ' + cfg.h_ini + ' y ' + cfg.h_fin), chk('baja', 'Agregar línea BAJA automáticamente'), chk('rapido', '⚡ Modo rápido (pruebas): sin pausas ni horario, envía de una')))));
+}
+
+function cardAnotaciones(d, U) {
+  const t = h('textarea', { style: 'min-height:55px', placeholder: 'Escribe una anotación para quien revisa esta campaña…' }); t.value = borr.nota; t.oninput = () => { borr.nota = t.value; };
+  const ROT = { nota: 'Anotación', devolucion: '↩ Devolución', confirmacion_area: '✓ Confirmación del área' };
+  return h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', {}, 'Anotaciones'), h('span', { class: 'badge' }, String(d.anotaciones.length))),
+    h('div', { class: 'card-b' },
+      d.anotaciones.length ? d.anotaciones.map(x => h('div', { class: 'ev' }, h('time', {}, fmt(x.ts)), h('div', {}, h('b', {}, (x.usuario || '—') + ' · '), h('span', { class: 'badge ' + (x.tipo === 'devolucion' ? 'b-bad' : x.tipo === 'confirmacion_area' ? 'b-ok' : '') }, ROT[x.tipo] || x.tipo), ' ', x.detalle)))
+        : h('p', { class: 'hint', style: 'margin:0 0 8px' }, 'Todavía no hay anotaciones.'),
+      h('div', { class: 'row' }, h('label', { style: 'flex-basis:100%' }, 'Nueva anotación', t)),
+      h('div', { class: 'btns' }, h('button', { class: 'sec', onclick: async ev => { ev.target.disabled = true; const r = await post(U + '/anotar', { texto: t.value }); ev.target.disabled = false; if (!r.ok) return mostrar(r.d.error); borr.nota = ''; await cargar(); render(); } }, 'Agregar anotación'))));
+}
+
+function cardEnvio(d, U, apr) {
+  const e = d.estado, env = d.envio, pct = env && env.total ? env.hechos / env.total * 100 : 0, prog = h('input', { type: 'datetime-local' });
+  return h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', {}, 'Envío'), badge(e, d.pausada ? 'pausada' : '')), h('div', { class: 'card-b' },
+    e === 'APROBADA' ? (apr ? [h('p', {}, 'Aprobada. Entra a la cola de envíos (una campaña a la vez) con el motor actual: pausas, límites, horarios y exclusiones.'),
+      h('div', { class: 'row', style: 'margin-top:0' }, h('label', {}, 'Programar para (vacío = lo antes posible)', prog), h('button', { class: 'primary', onclick: accion(U + '/programar', () => ({ programado: prog.value }), 'Programada') }, 'Programar envío'))]
+      : 'Aprobada. Un aprobador debe programar el envío.') : null,
+    e === 'PROGRAMADA' ? [h('p', {}, d.pausada ? 'En pausa.' : 'En la cola de envíos. Sale sola cuando llegue la fecha y no haya otro envío en curso (aunque reinicies la app).'),
+      apr ? h('button', { class: 'sec', onclick: accion(U + '/desprogramar') }, 'Quitar de la cola') : null] : null,
+    e === 'ENVIANDO' ? [env ? [h('div', { class: 'bar' }, h('div', { style: `width:${pct}%` })), h('div', { class: 'hint' }, `${env.fase}: ${env.hechos}/${env.total}`)] : h('p', {}, 'Esperando su turno…'),
+      d.pausada ? h('div', { class: 'msg err' }, d.ultimo_error || 'Pausada') : null,
+      apr ? h('div', { class: 'btns' }, d.pausada ? h('button', { class: 'primary', onclick: accion(U + '/reanudar', {}, 'Reanudada') }, 'Reanudar') : h('button', { class: 'sec', onclick: accion(U + '/pausar') }, 'Pausar')) : null,
+      h('div', { class: 'hint' }, 'Los primeros 20 envíos son una tanda de prueba: si fallan más del 10% se pausa y se avisa. Si una cuenta llega a su límite diario, la campaña sigue sola al día siguiente.')] : null,
+    ['ENVIADA', 'EN_ANALISIS', 'CERRADA'].includes(e) ? h('p', {}, `Envío: ${fmt(d.envio_inicio)} → ${fmt(d.envio_fin)}`) : null));
+}
+
+function cardResultados(d, U, apr) {
+  const m = d.metricas, man = d.metricas_manuales || {}, rv = m.revision, env = d.envio, revisando = !!(env && env.fase === 'revisando');
+  const campo = (k, t) => h('label', {}, t, h('input', { type: 'number', min: 0, value: man[k] ?? '', id: 'man_' + k }));
+  const notas = h('input', { type: 'text', value: man.notas || '', placeholder: 'Notas', id: 'man_notas' });
+  const cifra = (k, v, tip) => h('div', { style: 'flex:1 1 100px', title: tip || '' }, h('div', { class: 'hint', style: 'margin:0' }, k), h('div', { style: 'font-size:22px;font-weight:700' }, v));
+  const ENTREGA = { leido: 'Leído', entregado: 'Entregado', enviado: 'Enviado (1 tick)', pendiente: 'Pendiente', sin_mensaje: 'Sin mensaje en el chat', no_valido: 'Sin WhatsApp', error: 'No se pudo revisar', desconocido: '—' };
+  const puedeRevisar = apr && ['ENVIADA', 'EN_ANALISIS', 'CERRADA', 'ENVIANDO'].includes(d.estado) && !(d.estado === 'ENVIANDO' && !d.pausada);
+  return h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', {}, 'Resultados'), h('span', { class: 'sp' }),
+    puedeRevisar ? h('button', { class: 'primary sm', disabled: d.ocupado || revisando, title: 'Abre los chats de los contactos y lee los ticks y las respuestas. No envía nada.',
+      onclick: accion(U + '/revisar_respuestas', {}, 'Revisando los chats… puede abrirse la ventana de WhatsApp Web') }, rv ? 'Volver a revisar respuestas y estados' : 'Revisar respuestas y estados') : null),
+    h('div', { class: 'card-b' },
+      h('div', { class: 'row', style: 'margin-top:0' }, cifra('Enviados', m.enviados), cifra('Errores', m.errores), cifra('Sin WhatsApp', m.numeros_invalidos), cifra('Bajas', m.bajas_detectadas), cifra('Sin procesar', m.sin_procesar)),
+      revisando ? [h('div', { class: 'bar', style: 'margin-top:12px' }, h('div', { style: `width:${env.total ? env.hechos / env.total * 100 : 0}%` })), h('div', { class: 'hint' }, `Revisando chats: ${env.hechos}/${env.total} (cada chat tarda unos 5 segundos; no se envía nada)`)] : null,
+      rv ? [h('div', { class: 'row' }, cifra('Entregados', rv.entregados, 'Mensajes con 2 ticks (entregado o leído)'), cifra('Leídos', rv.leidos, 'Ticks azules: solo quienes tienen activadas las confirmaciones de lectura'),
+          cifra('Respondieron', rv.respondieron), cifra('Interesados', rv.interesados, 'Respondieron algo como sí, me interesa, precio, info, cupo…'), cifra('Pidieron baja', rv.bajas_en_respuestas)),
+        h('div', { class: 'hint' }, `Revisados ${rv.revisados} chats el ${fmt(rv.ultima_revision)}. ${rv.nota} "Interesado" se detecta con palabras clave, sin IA.`)]
+        : h('div', { class: 'hint' }, 'Entregados, leídos y respuestas se leen de los chats con el botón de arriba (se hace solo 48 h después de enviar, si está activado en Configuración).'),
+      d.revision.length ? h('details', { style: 'margin-top:12px' }, h('summary', {}, `Detalle por contacto (${d.revision.length})`),
+        h('div', { style: 'max-height:320px;overflow:auto;margin-top:8px' }, h('table', {}, h('thead', {}, h('tr', {}, ['Número', 'Mensaje', 'Respondió', 'Primera respuesta'].map(x => h('th', {}, x)))),
+          h('tbody', {}, d.revision.map(r => h('tr', {}, h('td', {}, r.numero), h('td', {}, ENTREGA[r.entrega] || r.entrega),
+            h('td', {}, r.baja ? 'Pidió baja' : r.interesado ? 'Interesado' : r.respondio ? `Sí (${r.n_respuestas})` : 'No'), h('td', { style: 'white-space:pre-wrap;max-width:360px' }, r.primera_respuesta || '—'))))))) : null,
+      h('div', { class: 'hint', style: 'margin-top:14px' }, 'Las ventas o inscripciones no se miden con WhatsApp: se anotan a mano.'),
+      h('div', { class: 'row' }, campo('ventas', 'Ventas / inscripciones'), h('label', {}, 'Notas', notas),
+        h('button', { class: 'sec', onclick: accion(U + '/resultados', () => ({ ventas: val('man_ventas'), notas: notas.value }), 'Guardado') }, 'Guardar'))));
+}
+const val = id => { const v = document.getElementById(id).value; return v === '' ? 0 : Number(v); };
+
+function cardInforme(d, U, apr) {
+  const md = t => h('div', { class: 'md' }, t.split(/\n(?=## |\*\*)/).map(par => { const l = par.split('\n'); return h('div', {}, h('b', {}, l[0].replace(/^#+\s*|\*\*/g, '')), h('p', {}, l.slice(1).join('\n').trim())); }));
+  const ap = d.aprendizajes.filter(a => a.estado === 'pendiente');
+  return h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', {}, 'Informe y estandarización'), h('span', { class: 'sp' }),
+    apr && ['ENVIADA', 'EN_ANALISIS'].includes(d.estado) ? [h('button', { class: 'sec sm', disabled: !!d.tarea, onclick: accion(U + '/analizar', { final: false }) }, 'Regenerar informe'),
+      !d.informe_final ? h('button', { class: 'sec sm', disabled: !!d.tarea, onclick: accion(U + '/analizar', { final: true }) }, 'Generar informe final (48 h)') : null] : null),
+    h('div', { class: 'card-b' }, d.informe ? md(d.informe) : h('p', {}, 'El informe inicial se genera solo al terminar el envío.'),
+      d.informe_final ? [h('hr', { style: 'border:0;border-top:1px solid var(--line);margin:14px 0' }), md(d.informe_final)] : h('div', { class: 'hint' }, 'El informe final sale solo 48 horas después de terminar el envío, para dar tiempo a las respuestas.'),
+      ap.length ? [h('h2', { style: 'margin-top:16px;font-size:13px' }, 'Propuestas de estandarización'), ap.map(a => tarjetaAprendizaje(a, apr))] : null,
+      apr && d.estado === 'EN_ANALISIS' ? h('div', { class: 'btns' }, h('button', { class: 'sec', onclick: async () => { if (confirm('¿Cerrar la campaña? Las propuestas pendientes se descartan.')) await accion(U + '/cerrar')(); } }, 'Cerrar campaña')) : null));
+}
+
+function tarjetaAprendizaje(a, apr) {
+  const c = a.contenido;
+  return h('div', { class: 'wa', style: 'background:var(--soft);border-color:var(--line)' }, h('small', {}, a.tipo === 'plantilla' ? `Plantilla propuesta · ${c.tipo} · de ${a.codigo}` : `Regla de marca propuesta · de ${a.codigo}`),
+    a.tipo === 'plantilla' ? [h('b', {}, c.nombre), '\n', c.mensaje] : c.texto,
+    apr ? h('div', { class: 'btns' }, h('button', { class: 'primary sm', onclick: accion('/api/aprendizajes/' + a.id + '/aceptar', {}, 'Aceptada') }, 'Aceptar'), h('button', { class: 'sec sm', onclick: accion('/api/aprendizajes/' + a.id + '/descartar', {}, 'Descartada') }, 'Descartar')) : null);
+}
+
+function vistaAprendizaje() {
+  const apr = ['admin', 'aprobador'].includes(sesion.rol);
+  return h('div', {}, h('h1', {}, 'Estandarización'), h('p', { class: 'sub' }, 'La IA propone plantillas y reglas de marca a partir de campañas que funcionaron. Nada cambia hasta que una persona acepta.'),
+    lista.length ? lista.map(a => tarjetaAprendizaje(a, apr)) : h('div', { class: 'card' }, h('div', { class: 'card-b' }, 'No hay propuestas pendientes.')));
+}
+
+// ---------------------------------------------------------------- configuración y usuarios
+let cfgCache = null;
+function vistaConfig() {
+  if (!cfgCache) { api('/api/config').then(r => { if (r.ok) { cfgCache = r.d; render(); } }); return h('p', {}, 'Cargando…'); }
+  const c = cfgCache.config, cr = c.correo, admin = sesion.rol === 'admin';
+  const f = (id, t, v, tipo = 'text', ph = '') => h('label', {}, t, h('input', { id, type: tipo, value: v ?? '', placeholder: ph, disabled: !admin, autocomplete: tipo === 'password' ? 'new-password' : 'off' }));
+  const chk = (id, t, v) => h('label', { class: 'check', style: 'flex-direction:row;color:var(--text)' }, h('input', { type: 'checkbox', id, checked: !!v, disabled: !admin }), t);
+  const g = id => document.getElementById(id);
+  const guardar = async () => {
+    const r = await post('/api/config', { proveedor: 'groq', groq_api_key: g('c_gkey').value, groq_modelo: g('c_gmod').value, exigir_prueba: g('c_prueba').checked, revision_automatica: g('c_rev').checked, bloquear_envio_manual: g('c_bloq').checked, responsable_email: g('c_resp').value, guia_marca: g('c_guia').value,
+      correo: { activo: g('m_activo').checked, imap_host: g('m_imap').value, imap_port: Number(g('m_imapp').value), smtp_host: g('m_smtp').value, smtp_port: Number(g('m_smtpp').value), usuario: g('m_user').value, clave: g('m_clave').value,
+        carpeta: g('m_carpeta').value, remitentes_autorizados: g('m_rem').value, exigir_autenticacion: g('m_auth').checked, intervalo_min: Number(g('m_int').value) } });
+    if (!r.ok) return mostrar(r.d.error); cfgCache = null; mostrar('Configuración guardada', 'ok'); render();
+  };
+  return h('div', {}, h('h1', {}, 'Configuración'), h('p', { class: 'sub' }, admin ? 'Las claves se guardan en datos/config.json (permisos 600) y nunca se vuelven a mostrar.' : 'Solo un administrador puede modificarla.'),
+    h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', {}, 'Agente de IA (Groq) y aprobación')), h('div', { class: 'card-b' },
+      h('div', { class: 'row', style: 'margin-top:0' }, f('c_gkey', 'Clave de Groq ' + (c.groq_api_key ? '(ya guardada)' : '(falta)'), '', 'password', c.groq_api_key ? '••••••••' : 'gsk_…'),
+        f('c_gmod', 'Modelo de Groq', c.groq_modelo, 'text', 'openai/gpt-oss-20b'), f('c_resp', 'Correo del responsable (avisos e informes)', c.responsable_email, 'text', 'responsable@ethonik.com')),
+      chk('c_prueba', 'Exigir la prueba en WhatsApp antes de aprobar', c.exigir_prueba), chk('c_rev', 'Leer los chats 48 h después de enviar (entregados, leídos, respuestas) antes del informe final', c.revision_automatica), chk('c_bloq', 'Bloquear el envío manual libre (solo se envía con campañas aprobadas)', c.bloquear_envio_manual))),
+    h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', {}, 'Buzón de campañas (IMAP/SMTP)')), h('div', { class: 'card-b' },
+      chk('m_activo', 'Consultar el buzón automáticamente', cr.activo),
+      h('div', { class: 'row' }, f('m_user', 'Correo del buzón', cr.usuario), f('m_clave', 'Clave (Gmail: clave de aplicación) ' + (cr.clave ? '— ya guardada' : ''), '', 'password', cr.clave ? '••••••••' : ''), f('m_int', 'Cada (min)', cr.intervalo_min, 'number')),
+      h('div', { class: 'row' }, f('m_imap', 'Servidor IMAP', cr.imap_host), f('m_imapp', 'Puerto', cr.imap_port, 'number'), f('m_smtp', 'Servidor SMTP', cr.smtp_host), f('m_smtpp', 'Puerto', cr.smtp_port, 'number'), f('m_carpeta', 'Carpeta', cr.carpeta)),
+      h('div', { class: 'row' }, h('label', { style: 'flex-basis:100%' }, 'Remitentes autorizados (uno por línea; "@dominio.com" autoriza todo un dominio)', h('textarea', { id: 'm_rem', style: 'min-height:70px', disabled: !admin }, cr.remitentes_autorizados.join('\n')))),
+      chk('m_auth', 'Exigir que el servidor verifique al remitente (SPF/DKIM/DMARC)', cr.exigir_autenticacion),
+      h('div', { class: 'hint' }, 'Los correos de remitentes no autorizados o no verificados se apartan y no crean campañas.'))),
+    h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', {}, 'Guía de marca')), h('div', { class: 'card-b' },
+      h('div', { class: 'hint', style: 'margin:0 0 8px' }, 'Una página: tono, palabras sí/no y 3 a 5 mensajes buenos. El agente la lee en cada campaña.'),
+      h('textarea', { id: 'c_guia', style: 'min-height:220px', disabled: !admin }, cfgCache.guia_marca))),
+    admin ? h('div', { class: 'btns' }, h('button', { class: 'primary', onclick: guardar }, 'Guardar configuración')) : null);
+}
+
+let usuariosCache = null;
+function vistaUsuarios() {
+  if (!usuariosCache) { api('/api/usuarios').then(r => { if (r.ok) { usuariosCache = r.d; render(); } }); return h('p', {}, 'Cargando…'); }
+  const n = h('input', { type: 'text', placeholder: 'Nombre' }), em = h('input', { type: 'email', placeholder: 'correo@empresa.com' }), k = h('input', { type: 'password', placeholder: 'Clave (mín. 12)' }), r = h('select', {}, ['solicitante', 'aprobador', 'admin'].map(x => h('option', {}, x)));
+  const cambiar = async (u, cuerpo) => { const x = await post('/api/usuarios/' + u.id, cuerpo); if (!x.ok) return mostrar(x.d.error); usuariosCache = null; render(); };
+  return h('div', {}, h('h1', {}, 'Usuarios'), h('p', { class: 'sub' }, 'Solicitante: registra campañas y pide cambios. Aprobador: además prueba, aprueba, programa y reanuda. Admin: además configura. Se recomienda un aprobador y un suplente.'),
+    h('div', { class: 'card' }, h('table', {}, h('thead', {}, h('tr', {}, ['Usuario', 'Correo', 'Rol', 'Estado', ''].map(x => h('th', {}, x)))),
+      h('tbody', {}, usuariosCache.map(u => h('tr', {}, h('td', {}, u.nombre), h('td', {}, u.email),
+        h('td', {}, (() => { const s = h('select', {}, ['solicitante', 'aprobador', 'admin'].map(x => h('option', {}, x))); s.value = u.rol; s.onchange = () => cambiar(u, { rol: s.value }); return s; })()),
+        h('td', {}, u.activo ? 'Activo' : 'Suspendido'),
+        h('td', {}, h('button', { class: 'sec sm', onclick: () => cambiar(u, { activo: !u.activo }) }, u.activo ? 'Suspender' : 'Activar'), ' ',
+          h('button', { class: 'sec sm', onclick: () => { const c = prompt('Nueva clave para ' + u.nombre + ' (mín. 12 caracteres; se cierran sus sesiones):'); if (c) cambiar(u, { clave: c }); } }, 'Cambiar clave'))))))),
+    h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', {}, 'Nuevo usuario')), h('div', { class: 'card-b' },
+      h('div', { class: 'row', style: 'margin-top:0' }, h('label', {}, 'Nombre', n), h('label', {}, 'Correo', em), h('label', {}, 'Clave', k), h('label', {}, 'Rol', r),
+        h('button', { class: 'primary', onclick: async () => { const x = await post('/api/usuarios', { nombre: n.value, email: em.value, clave: k.value, rol: r.value }); if (!x.ok) return mostrar(x.d.error); usuariosCache = null; mostrar(x.d.nuevo === false ? 'Esa persona ya existía: se le dio el rol y conserva su clave' : 'Usuario creado', 'ok'); render(); } }, 'Crear')))));
+}
+
+window.addEventListener('hashchange', () => { const hs = location.hash; if (hs.startsWith('#/CAMP-') && actual !== hs.slice(2)) ir('detalle', hs.slice(2)); });
+iniciar();
+</script>
+</body>
+</html>
