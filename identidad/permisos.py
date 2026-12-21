@@ -16,8 +16,9 @@ from typing import Final
 ADMIN: Final = "admin"
 APROBADOR: Final = "aprobador"
 SOLICITANTE: Final = "solicitante"
+OPERADOR: Final = "operador"   # operador de envio: solo el envio manual
 
-ROLES_EMPRESA: Final[tuple[str, ...]] = (ADMIN, APROBADOR, SOLICITANTE)
+ROLES_EMPRESA: Final[tuple[str, ...]] = (ADMIN, APROBADOR, SOLICITANTE, OPERADOR)
 
 NIVELES: Final[dict[str, int]] = {"publico": 0, "interno": 1, "confidencial": 2, "restringido": 3}
 
@@ -29,7 +30,11 @@ _SOLICITANTE: Final[frozenset[str]] = frozenset(
     }
 )
 
-_APROBADOR: Final[frozenset[str]] = _SOLICITANTE | {
+# Carga mensaje, adjuntos y contactos en el envio manual y lo lanza (prueba, iniciar, pausar, reanudar).
+# No gestiona cuentas de WhatsApp, exclusiones, plantillas ni configuracion; no ve campanas ni reportes.
+_OPERADOR: Final[frozenset[str]] = frozenset({"envio.ver", "envio.enviar"})
+
+_APROBADOR: Final[frozenset[str]] = _SOLICITANTE | _OPERADOR | {
     "campanas.aprobar",       # aprobar, rechazar, programar, pausar, analizar, cerrar...
     "aprendizajes.resolver",
     "envio.operar",           # envío manual, cuentas de WhatsApp, plantillas, exclusiones
@@ -45,6 +50,7 @@ _ADMIN: Final[frozenset[str]] = _APROBADOR | {
 PERMISOS_POR_ROL: Final[dict[str, frozenset[str]]] = {
     SOLICITANTE: _SOLICITANTE,
     APROBADOR: _APROBADOR,
+    OPERADOR: _OPERADOR,
     ADMIN: _ADMIN,
 }
 

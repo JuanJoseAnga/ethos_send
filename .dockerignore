@@ -1,0 +1,22 @@
+# Datos privados y sesiones: nunca dentro de la imagen
+whatsapp_user_data*
+datos
+uploads
+reportes
+resultados_envio.csv
+Plantilla_Envio_Chats_WhatsApp.csv
+debug
+_respaldo_antes_de_nexus
+.env
+*.pem
+
+# Generado / no necesario
+.git
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.DS_Store
+tests
+agent-ui/node_modules
+agent-ui/dist
+agent-ui/.angular

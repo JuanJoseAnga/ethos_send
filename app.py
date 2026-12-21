@@ -32,8 +32,9 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 UPLOADS = os.path.join(BASE, "uploads")
 REPORTES = os.path.join(BASE, "reportes")
 DATOS = os.path.join(BASE, "datos")
-LOG = os.path.join(BASE, "resultados_envio.csv")
-PERFIL = os.path.join(BASE, "whatsapp_user_data")
+LOG = os.environ.get("ETHOS_LOG", os.path.join(BASE, "resultados_envio.csv"))
+# Carpeta de la sesion de WhatsApp de la cuenta 1 (las demas: _2, _3...). En el contenedor va al volumen persistente.
+PERFIL = os.environ.get("ETHOS_PERFIL", os.path.join(BASE, "whatsapp_user_data"))
 F_COLA = os.path.join(DATOS, "cola.json")          # legado (un solo envio)
 D_COLAS = os.path.join(DATOS, "colas")             # un archivo por campana: pendientes que sobreviven a reinicios
 F_PLANTILLAS = os.path.join(DATOS, "plantillas.json")
@@ -864,7 +865,7 @@ def spa(ruta):
 
 
 @app.post("/api/contactos")
-@exigir("envio.operar")
+@exigir("envio.enviar")
 def api_contactos():
     archivo = request.files.get("archivo")
     if not archivo:
@@ -882,7 +883,7 @@ def api_contactos():
 
 
 @app.post("/api/adjuntos")
-@exigir("envio.operar")
+@exigir("envio.enviar")
 def api_adjuntos():
     guardados = []
     for f in request.files.getlist("archivos"):
@@ -895,7 +896,7 @@ def api_adjuntos():
 
 
 @app.delete("/api/adjuntos/<id_>")
-@exigir("envio.operar")
+@exigir("envio.enviar")
 def api_borrar_adjunto(id_):
     ruta = os.path.join(UPLOADS, secure_filename(id_))
     if os.path.exists(ruta):
@@ -904,7 +905,7 @@ def api_borrar_adjunto(id_):
 
 
 @app.post("/api/iniciar")
-@exigir("envio.operar")
+@exigir("envio.enviar")
 def api_iniciar():
     if ocupado():
         return jsonify(error="Ya hay un envio en curso"), 409
@@ -925,7 +926,7 @@ def api_iniciar():
 
 
 @app.post("/api/prueba")
-@exigir("envio.operar")
+@exigir("envio.enviar")
 def api_prueba():
     """Envia el mensaje solo al numero de prueba, usando los datos del primer contacto."""
     if ocupado():
@@ -950,7 +951,7 @@ def api_prueba():
 
 
 @app.post("/api/reintentar")
-@exigir("envio.operar")
+@exigir("envio.enviar")
 def api_reintentar():
     if ocupado():
         return jsonify(error="Ya hay un envio en curso"), 409
@@ -973,7 +974,7 @@ def api_cola():
 
 
 @app.post("/api/reanudar")
-@exigir("envio.operar")
+@exigir("envio.enviar")
 def api_reanudar():
     if ocupado():
         return jsonify(error="Ya hay un envio en curso"), 409
@@ -985,7 +986,7 @@ def api_reanudar():
 
 
 @app.delete("/api/cola")
-@exigir("envio.operar")
+@exigir("envio.enviar")
 def api_descartar_cola():
     if os.path.exists(F_COLA):
         os.remove(F_COLA)
@@ -993,7 +994,7 @@ def api_descartar_cola():
 
 
 @app.post("/api/detener")
-@exigir("envio.operar")
+@exigir("envio.enviar")
 def api_detener():
     DETENER.set()
     return jsonify(ok=True)
@@ -1248,6 +1249,13 @@ if __name__ == "__main__":
               f"    python -m identidad.cli crear-usuario --empresa {estado_identidad['empresa']} --email TU@CORREO --nombre TuNombre --rol admin\n")
     migrar_log()
     campanas.iniciar_fondo()
-    puerto = 5055
-    threading.Timer(1.0, lambda: webbrowser.open(f"http://localhost:{puerto}")).start()
-    app.run(host="127.0.0.1", port=puerto, debug=False, threaded=True)
+    host = os.environ.get("ETHOS_HOST", "127.0.0.1")
+    puerto = int(os.environ.get("ETHOS_PORT", "5055"))
+    if os.environ.get("ETHOS_ABRIR_NAVEGADOR", "1") == "1":
+        threading.Timer(1.0, lambda: webbrowser.open(f"http://localhost:{puerto}")).start()
+    if os.environ.get("ETHOS_SERVIDOR") == "waitress":
+        # Un solo proceso a proposito: el estado del envio, la cola y los hilos de fondo viven en memoria.
+        from waitress import serve
+        serve(app, host=host, port=puerto, threads=int(os.environ.get("ETHOS_HILOS", "16")))
+    else:
+        app.run(host=host, port=puerto, debug=False, threaded=True)

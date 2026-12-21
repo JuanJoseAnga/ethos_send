@@ -1,0 +1,24 @@
+# Ethos Send en un contenedor.
+#   cp .env.example .env   (y edita las claves)
+#   docker compose up -d --build
+#   App:   http://localhost:5055
+#   QR:    http://localhost:6080/vnc.html   (contraseña VNC_PASSWORD)
+services:
+  ethos-send:
+    build: .
+    image: ethos-send:latest
+    container_name: ethos-send
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${ETHOS_PUERTO_PUBLICO:-5055}:5055"
+      # noVNC solo en la máquina local: en un servidor, entra por túnel SSH
+      # (ssh -L 6080:localhost:6080 usuario@servidor) en vez de publicarlo a internet.
+      - "127.0.0.1:6080:6080"
+    volumes:
+      - ethos-data:/data
+    # Chromium necesita memoria compartida; con poca se cuelga WhatsApp Web.
+    shm_size: "2gb"
+
+volumes:
+  ethos-data:

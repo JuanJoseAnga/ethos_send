@@ -172,6 +172,11 @@
   }
   .embebido .side .brand, .embebido .side a[href="/campanas"], .embebido .side .nav-title:last-of-type { display:none; }
   .embebido .side-foot, .embebido .topbar { display:none; }
+  /* Operador de envio: carga y envia, pero no gestiona cuentas, plantillas, exclusiones ni reportes (el servidor igual lo bloquea) */
+  .sin-gestion #listaCuentas .lnk, .sin-gestion #listaCuentas .btns2, .sin-gestion #listaCuentas .x, .sin-gestion #btnVerificarTodas,
+  .sin-gestion #s-cuentas h3, .sin-gestion #s-cuentas h3 + .row, .sin-gestion #s-cuentas h3 + .row + .hint,
+  .sin-gestion #btnGuardarPlantilla, .sin-gestion #btnBorrarPlantilla, .sin-gestion #s-exclusion, .sin-gestion #s-historial,
+  .sin-gestion #reporte, .sin-gestion .nav a[href="#s-exclusion"], .sin-gestion .nav a[href="#s-historial"], .sin-gestion .nav .nav-title:nth-of-type(2) { display:none !important; }
 </style>
 </head>
 <body>
@@ -855,6 +860,7 @@ resumen();
 // ---------- arranque
 cargarPlantillas(); cargarCuentas().then(async () => { for (const c of cuentas.filter(x => x.abierto)) { await verificarCuenta(c); pintarCuentas(); } guardarSel(); }); revisarCola();
 api('/api/estado').then(({ d }) => { if (ACTIVAS.includes(d.fase)) sondear(); else if (d.resultados.length) estado(); });
+api('/api/v1/auth/yo').then(r => { if (r.ok && !(r.d.permisos || []).includes('envio.operar')) document.documentElement.classList.add('sin-gestion'); });
 </script>
 </body>
 </html>

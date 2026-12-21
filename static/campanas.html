@@ -459,12 +459,12 @@ function vistaConfig() {
 let usuariosCache = null;
 function vistaUsuarios() {
   if (!usuariosCache) { api('/api/usuarios').then(r => { if (r.ok) { usuariosCache = r.d; render(); } }); return h('p', {}, 'Cargando…'); }
-  const n = h('input', { type: 'text', placeholder: 'Nombre' }), em = h('input', { type: 'email', placeholder: 'correo@empresa.com' }), k = h('input', { type: 'password', placeholder: 'Clave (mín. 12)' }), r = h('select', {}, ['solicitante', 'aprobador', 'admin'].map(x => h('option', {}, x)));
+  const n = h('input', { type: 'text', placeholder: 'Nombre' }), em = h('input', { type: 'email', placeholder: 'correo@empresa.com' }), k = h('input', { type: 'password', placeholder: 'Clave (mín. 12)' }), r = h('select', {}, ['solicitante', 'operador', 'aprobador', 'admin'].map(x => h('option', {}, x)));
   const cambiar = async (u, cuerpo) => { const x = await post('/api/usuarios/' + u.id, cuerpo); if (!x.ok) return mostrar(x.d.error); usuariosCache = null; render(); };
-  return h('div', {}, h('h1', {}, 'Usuarios'), h('p', { class: 'sub' }, 'Solicitante: registra campañas y pide cambios. Aprobador: además prueba, aprueba, programa y reanuda. Admin: además configura. Se recomienda un aprobador y un suplente.'),
+  return h('div', {}, h('h1', {}, 'Usuarios'), h('p', { class: 'sub' }, 'Solicitante: registra campañas y pide cambios. Aprobador: además prueba, aprueba, programa y reanuda. Admin: además configura. Operador: solo carga y lanza el envío manual. Se recomienda un aprobador y un suplente.'),
     h('div', { class: 'card' }, h('table', {}, h('thead', {}, h('tr', {}, ['Usuario', 'Correo', 'Rol', 'Estado', ''].map(x => h('th', {}, x)))),
       h('tbody', {}, usuariosCache.map(u => h('tr', {}, h('td', {}, u.nombre), h('td', {}, u.email),
-        h('td', {}, (() => { const s = h('select', {}, ['solicitante', 'aprobador', 'admin'].map(x => h('option', {}, x))); s.value = u.rol; s.onchange = () => cambiar(u, { rol: s.value }); return s; })()),
+        h('td', {}, (() => { const s = h('select', {}, ['solicitante', 'operador', 'aprobador', 'admin'].map(x => h('option', {}, x))); s.value = u.rol; s.onchange = () => cambiar(u, { rol: s.value }); return s; })()),
         h('td', {}, u.activo ? 'Activo' : 'Suspendido'),
         h('td', {}, h('button', { class: 'sec sm', onclick: () => cambiar(u, { activo: !u.activo }) }, u.activo ? 'Suspender' : 'Activar'), ' ',
           h('button', { class: 'sec sm', onclick: () => { const c = prompt('Nueva clave para ' + u.nombre + ' (mín. 12 caracteres; se cierran sus sesiones):'); if (c) cambiar(u, { clave: c }); } }, 'Cambiar clave'))))))),

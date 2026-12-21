@@ -670,3 +670,22 @@ def test_eml_invalido_o_de_otro_formato(entorno):
     assert r.status_code == 400 and ".eml" in r.get_json()["error"]
     r = e.http.post("/api/campanas", data={"correo": (io.BytesIO(_eml(cuerpo="hola")), "correo.eml")}, headers=H, content_type="multipart/form-data")
     assert r.status_code == 400                                                           # cuerpo demasiado corto: nada que revisar
+
+
+def test_operador_de_envio_solo_carga_y_envia(entorno):
+    """Operador: carga contactos/adjuntos y lanza el envio manual; nada de cuentas, plantillas, exclusiones, campanas ni reportes."""
+    e = entorno
+    login(e, "operador", "Doris")
+    r = e.http.post("/api/adjuntos", data={"archivos": (io.BytesIO(b"\x89PNG" + b"0" * 100), "promo.png")}, headers=H, content_type="multipart/form-data")
+    assert r.status_code != 403
+    for url in ("/api/iniciar", "/api/prueba", "/api/reanudar", "/api/detener"):
+        assert post(e, url).status_code != 403, url
+    for ruta in ("/api/estado", "/api/cuentas", "/api/plantillas", "/api/cola"):
+        assert e.http.get(ruta).status_code == 200, ruta
+    for url, datos in (("/api/cuentas", {"nombre": "X"}), ("/api/plantillas", {"nombre": "p", "mensaje": "hola"}), ("/api/excluidos", {"texto": "593999"})):
+        assert post(e, url, datos).status_code == 403, url
+    assert e.http.get("/api/reportes").status_code == 403
+    assert e.http.get("/api/campanas").status_code == 403
+    assert post(e, "/api/campanas/CAMP-1/aprobar").status_code == 403
+    yo = e.http.get("/api/v1/auth/yo").get_json()
+    assert yo["rol"] == "operador" and set(yo["permisos"]) == {"envio.ver", "envio.enviar"}

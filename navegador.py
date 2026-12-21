@@ -21,7 +21,7 @@ RUTAS = {
     "chrome": {
         "darwin": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
         "win32": r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-        "linux": "/usr/bin/google-chrome",
+        "linux": ["/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"],
     },
     "edge": {
         "darwin": "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
@@ -31,10 +31,20 @@ RUTAS = {
 }
 
 
+# En el contenedor: ETHOS_NAVEGADOR=/usr/bin/chromium y ETHOS_CHROME_FLAGS="--no-sandbox --disable-dev-shm-usage"
+NAVEGADOR_FORZADO = os.environ.get("ETHOS_NAVEGADOR", "")
+FLAGS_EXTRA = os.environ.get("ETHOS_CHROME_FLAGS", "").split()
+
+
 def _ruta(nombre):
+    if NAVEGADOR_FORZADO and nombre == "chrome":
+        return NAVEGADOR_FORZADO if os.path.exists(NAVEGADOR_FORZADO) else None
     plataforma = "darwin" if sys.platform == "darwin" else "win32" if sys.platform.startswith("win") else "linux"
-    ruta = RUTAS[nombre][plataforma]
-    return ruta if os.path.exists(ruta) else None
+    rutas = RUTAS[nombre][plataforma]
+    for ruta in (rutas if isinstance(rutas, list) else [rutas]):
+        if os.path.exists(ruta):
+            return ruta
+    return None
 
 
 def puerto_activo(puerto=PUERTO):
@@ -47,7 +57,7 @@ def puerto_activo(puerto=PUERTO):
 
 def _elegir(preferido):
     """Devuelve (nombre, ruta) del navegador a usar."""
-    orden = [preferido] if preferido in RUTAS else ["edge", "chrome"]
+    orden = [preferido] if preferido in RUTAS else (["chrome"] if NAVEGADOR_FORZADO else ["edge", "chrome"])
     for n in orden:
         if _ruta(n):
             return n, _ruta(n)
@@ -61,7 +71,7 @@ def _lanzar(nombre, ruta, perfil, puerto):
          "--no-first-run", "--no-default-browser-check",
          # varias ventanas a la vez: que el navegador no las "duerma" si quedan tapadas
          "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows",
-         "--disable-renderer-backgrounding", "https://web.whatsapp.com/"],
+         "--disable-renderer-backgrounding", *FLAGS_EXTRA, "https://web.whatsapp.com/"],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     for _ in range(40):
@@ -97,8 +107,14 @@ def conectar(perfil, preferido="auto", puerto=PUERTO):
         opciones = webdriver.ChromeOptions()
     opciones.debugger_address = f"127.0.0.1:{puerto}"
     opciones.set_capability("unhandledPromptBehavior", "accept")
-    # Selenium Manager descarga el driver correcto automaticamente
-    driver = webdriver.Edge(options=opciones) if nombre == "edge" else webdriver.Chrome(options=opciones)
+    # Selenium Manager descarga el driver correcto automaticamente; en el contenedor se usa el del sistema (CHROMEDRIVER)
+    if nombre == "edge":
+        driver = webdriver.Edge(options=opciones)
+    elif os.environ.get("CHROMEDRIVER"):
+        from selenium.webdriver.chrome.service import Service
+        driver = webdriver.Chrome(options=opciones, service=Service(os.environ["CHROMEDRIVER"]))
+    else:
+        driver = webdriver.Chrome(options=opciones)
     return driver, ya_abierto
 
 

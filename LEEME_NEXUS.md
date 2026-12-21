@@ -101,3 +101,28 @@ Reglas:
 - Devolver una campaña ya aprobada anula la aprobación. La aprobación sigue valiendo solo para la versión exacta.
 - Anotaciones, devoluciones y confirmaciones quedan en la tarjeta «Anotaciones» y en el historial, con autor y hora.
 - Las campañas que ya estaban en `POR_APROBAR` siguen ahí (etapa del aprobador).
+
+
+## Contenedor (Docker)
+
+Una sola imagen con el front compilado, la API y el motor de envío (Chromium + WhatsApp Web en una pantalla virtual).
+
+```bash
+cp .env.example .env          # cambia VNC_PASSWORD y ADMIN_PASSWORD (mínimo 12 caracteres)
+docker compose up -d --build
+```
+
+| Qué | Dónde |
+|---|---|
+| Aplicación | http://localhost:5055 |
+| Pantalla de WhatsApp Web (escanear el QR) | http://localhost:6080/vnc.html, contraseña `VNC_PASSWORD` |
+| Datos persistentes | volumen `ethos-data` → `/data` (base de control, claves JWT, campañas, colas, adjuntos, reportes, sesiones de WhatsApp) |
+
+- **Vincular una cuenta:** en Envío manual → Cuentas → «Abrir / vincular». La ventana se abre dentro del contenedor; ábrela en noVNC y escanea el QR con el teléfono. La sesión queda en el volumen y sobrevive a reinicios y redespliegues.
+- **noVNC solo escucha en 127.0.0.1.** En un servidor, entra con un túnel: `ssh -L 6080:localhost:6080 usuario@servidor` y abre `http://localhost:6080/vnc.html`. No lo publiques a internet.
+- **En la nube pon HTTPS delante** (Caddy, Nginx, el balanceador del proveedor) apuntando al puerto 5055.
+- **Un solo contenedor por instalación:** el envío, la cola y los hilos de fondo viven en memoria (waitress con un proceso). No escales a varias réplicas.
+- **Respaldo:** `docker run --rm -v ethos-data:/data -v "$PWD":/r debian tar czf /r/respaldo.tgz /data`.
+- **Recursos:** unos 300-500 MB de RAM por cuenta de WhatsApp abierta, más `shm_size: 2gb`.
+- El aviso de Chromium sobre `--no-sandbox` es esperado dentro del contenedor.
+- `agent-ui/Dockerfile` (Nginx solo para el front) se conserva del proyecto de origen, pero no hace falta: la imagen raíz ya sirve todo.

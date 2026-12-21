@@ -18,4 +18,5 @@ export const ETIQUETA_ROL_EMPRESA: Record<string, string> = {
   admin: 'Administrador',
   aprobador: 'Aprobador',
   solicitante: 'Solicitante',
+  operador: 'Operador de envío',
 };
