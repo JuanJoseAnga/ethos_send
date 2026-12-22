@@ -6,15 +6,12 @@ import { BrandingService } from '../branding/branding.service';
 import { RuntimeConfigService } from '../config/runtime-config.service';
 import { WorkspaceStore } from '../state/workspace.store';
 import { Marca, Perfil, Sesion } from './auth.models';
-import { empresaDeHost } from './empresa-host';
 import { AuthStore } from './auth.store';
 
 /**
  * Inicio de sesión, renovación y cierre contra `/v1/auth` .
  *
- * La empresa se deduce del **subdominio**, no de un campo del formulario. Si el
- * cliente pudiera indicarla, podría probar la misma contraseña contra todas las
- * empresas de la plataforma hasta acertar en alguna.
+ * Ethos Send trabaja con una sola empresa: el login es solo correo y contraseña.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -34,20 +31,9 @@ export class AuthService {
     return this.config.config().apiUrl.replace(/\/$/, '');
   }
 
-  /** Slug deducido del subdominio: `acme.ethk.ec` -> `acme`. */
-  empresaDelHost(): string | null {
-    return empresaDeHost(location.hostname);
-  }
-
-  /** Marca de la organización. Es lo único que se pide sin sesión.
-   *
-   *  El subdominio manda; si no trae empresa —`localhost`, `rag.ethonik.com`—
-   *  se usa la indicada. Sin ninguna de las dos no se pregunta: la API
-   *  respondería 400, y eso era justamente lo que dejaba la marca de fábrica. */
-  async marca(slug?: string | null): Promise<Marca | null> {
-    const empresa = this.empresaDelHost() ?? slug ?? null;
-    if (!empresa) return null;
-    const url = `${this.base}/v1/publico/marca?empresa=${encodeURIComponent(empresa)}`;
+  /** Marca (nombre y colores). Es lo único que se pide sin sesión. */
+  async marca(): Promise<Marca | null> {
+    const url = `${this.base}/v1/publico/marca`;
     try {
       return await firstValueFrom(this.http.get<Marca>(url));
     } catch {
@@ -55,11 +41,9 @@ export class AuthService {
     }
   }
 
-  /** Pinta la marca antes de que exista sesión, para la pantalla de login.
-   *  Sin empresa en el subdominio, la toma de la última que se usó en este
-   *  navegador. */
+  /** Pinta la marca antes de que exista sesión, para la pantalla de login. */
   async aplicarMarcaPublica(): Promise<void> {
-    this.branding.aplicar(await this.marca(this.branding.slugRecordado()));
+    this.branding.aplicar(await this.marca());
   }
 
   /**
@@ -76,20 +60,12 @@ export class AuthService {
   private async confirmarMarcaDeLaSesion(perfil: Perfil): Promise<void> {
     const slug = perfil.empresa?.slug;
     if (!slug || this.branding.confirmada(slug)) return;
-    this.branding.aplicar(await this.marca(slug));
+    this.branding.aplicar(await this.marca());
   }
 
-  async iniciarSesion(
-    email: string,
-    password: string,
-    empresa?: string,
-  ): Promise<Perfil> {
+  async iniciarSesion(email: string, password: string): Promise<Perfil> {
     const sesion = await firstValueFrom(
-      this.http.post<Sesion>(`${this.base}/v1/auth/login`, {
-        email,
-        password,
-        empresa: this.empresaDelHost() ?? empresa ?? null,
-      }),
+      this.http.post<Sesion>(`${this.base}/v1/auth/login`, { email, password }),
     );
     this.workspace.reiniciar();
     this.store.abrirSesion(sesion);

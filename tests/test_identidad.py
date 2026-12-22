@@ -53,8 +53,8 @@ def usuario(idn, email="ana@local.com", rol="admin", clave=CLAVE, empresa=None):
     return servicio.crear_usuario_con_membresia(empresa or idn.ficha.id, email, "Ana", rol, clave)
 
 
-def entrar(idn, email="ana@local.com", clave=CLAVE, empresa="ethk"):
-    return idn.http.post("/api/v1/auth/login", json={"email": email, "password": clave, "empresa": empresa})
+def entrar(idn, email="ana@local.com", clave=CLAVE):
+    return idn.http.post("/api/v1/auth/login", json={"email": email, "password": clave})
 
 
 def bearer(r):
@@ -75,12 +75,9 @@ def test_login_perfil_y_permisos(idn):
 
 def test_mismo_error_para_todos_los_fallos(idn):
     usuario(idn)
-    servicio.crear_empresa("otra", "Otra", str(idn.tmp / "o.db"))
     cuerpos = [
         entrar(idn, email="nadie@local.com"),
         entrar(idn, clave="incorrecta-incorrecta"),
-        entrar(idn, empresa="otra"),          # existe el usuario pero sin membresía ahí
-        entrar(idn, empresa="no-existe"),
     ]
     assert {r.status_code for r in cuerpos} == {401}
     assert len({r.get_data() for r in cuerpos}) == 1
@@ -159,17 +156,19 @@ def test_politica_de_contrasena_y_correo(idn):
         usuario(idn, rol="superman")
 
 
-def test_varias_empresas_y_cambio_de_empresa(idn):
+def test_una_sola_empresa_ignora_campo_subdominio_y_cambio(idn):
     uid, _ = usuario(idn)
     otra_id, _ = servicio.crear_empresa("otra", "Otra", str(idn.tmp / "o.db"))
-    # existe ya: NO se cambia su contraseña
-    _, nuevo = servicio.crear_usuario_con_membresia(otra_id, "ana@local.com", "Ana", "solicitante", "otra-clave-distinta-1")
-    assert nuevo is False
-    assert entrar(idn, clave="otra-clave-distinta-1").status_code == 401
-    s = entrar(idn, empresa="otra").get_json()
-    assert s["rol"] == "solicitante"
-    cambio = idn.http.post("/api/v1/auth/refresh", json={"refresh_token": s["refresh_token"], "empresa_id": idn.ficha.id}).get_json()
+    servicio.crear_usuario_con_membresia(otra_id, "ana@local.com", "Ana", "solicitante", "otra-clave-distinta-1")
+    # ni el campo `empresa` ni el subdominio eligen empresa: siempre la única (ethk)
+    r = idn.http.post("/api/v1/auth/login", json={"email": "ana@local.com", "password": CLAVE, "empresa": "otra"},
+                      headers={"Host": "otra.ethk.ec"})
+    s = r.get_json()
+    assert r.status_code == 200 and s["empresa"]["slug"] == "ethk" and s["rol"] == "admin"
+    # el refresh tampoco cambia de empresa
+    cambio = idn.http.post("/api/v1/auth/refresh", json={"refresh_token": s["refresh_token"], "empresa_id": otra_id}).get_json()
     assert cambio["empresa"]["slug"] == "ethk" and cambio["rol"] == "admin"
+    assert idn.http.get("/api/v1/publico/marca?empresa=otra").get_json()["empresa"] == "ethk"
 
 
 def test_administrar_miembros(idn):
@@ -201,12 +200,18 @@ def test_hash_se_endurece_al_entrar(idn):
 def test_entradas_invalidas_y_host(idn):
     assert idn.http.post("/api/v1/auth/login", data="no json").status_code == 400
     assert idn.http.post("/api/v1/auth/login", json={"email": "a@b.c"}).status_code == 400
-    assert idn.http.post("/api/v1/auth/login", json={"email": "a@b.c", "password": "x"}).status_code == 400   # sin empresa
-    assert idn.http.get("/api/v1/publico/marca").status_code == 400
-    assert idn.http.get("/api/v1/publico/marca?empresa=zzz").status_code == 404
     host = seguridad.empresa_del_host
     assert host("acme.ethk.ec") == "acme" and host("localhost:5055") is None and host("3.87.142.201") is None
     assert host("rag.ethk.ec") is None and host("x.trycloudflare.com") is None and host(None) is None
+    assert host("ethosend.ethonik.com") is None   # dominio del producto, no de un cliente
+
+
+def test_sin_empresa_se_usa_la_de_defecto(idn):
+    usuario(idn)
+    r = idn.http.post("/api/v1/auth/login", json={"email": "ana@local.com", "password": CLAVE})
+    assert r.status_code == 200 and r.get_json()["empresa"]["slug"] == "ethk"
+    assert idn.http.post("/api/v1/auth/login", json={"email": "ana@local.com", "password": "x"}).status_code == 401
+    assert idn.http.get("/api/v1/publico/marca").get_json()["empresa"] == "ethk"
 
 
 def test_jwks_verifica_los_testigos(idn):

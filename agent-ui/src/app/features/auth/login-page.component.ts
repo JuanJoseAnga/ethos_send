@@ -31,22 +31,6 @@ import {
         <p>Usa tu correo institucional.</p>
       </header>
 
-      @if (authService.empresaDelHost(); as empresa) {
-        <div class="login-company">
-          <div class="login-company__logo">
-            @if (branding.logoUrl(); as logo) {
-              <img [src]="logo" [alt]="branding.nombre() ?? empresa" />
-            } @else {
-              <strong>{{ branding.nombre() ?? empresa }}</strong>
-            }
-          </div>
-          <span class="login-company__host">
-            <app-icon name="globe" [size]="13" />
-            {{ host }}
-          </span>
-        </div>
-      }
-
       @if (errorMessage()) {
         <div class="login-error" role="alert">
           <app-icon name="alert" [size]="16" />
@@ -55,21 +39,6 @@ import {
       }
 
       <form [formGroup]="loginForm" (ngSubmit)="submit()">
-        @if (!authService.empresaDelHost()) {
-          <div class="form-group">
-            <label for="login-empresa">Empresa</label>
-            <div class="login-input">
-              <app-icon name="globe" [size]="16" />
-              <input
-                id="login-empresa"
-                type="text"
-                formControlName="empresa"
-                placeholder="Identificador de la empresa, por ejemplo ethk"
-                autocomplete="organization"
-              />
-            </div>
-          </div>
-        }
 
         <div class="form-group">
           <label for="login-email">Correo institucional</label>
@@ -79,7 +48,7 @@ import {
               id="login-email"
               type="email"
               formControlName="email"
-              placeholder="nombre@empresa.com"
+              placeholder="nombre@ethonik.com"
               autocomplete="email"
             />
           </div>
@@ -141,7 +110,6 @@ export class LoginPageComponent {
     { icono: 'badge-check', texto: 'Revisión y aprobación por otra persona' },
     { icono: 'sparkles', texto: 'Mensajes validados contra el correo original' },
   ];
-  readonly host = typeof location !== 'undefined' ? location.hostname : '';
 
   readonly loginForm = new FormGroup({
     email: new FormControl('', {
@@ -151,9 +119,6 @@ export class LoginPageComponent {
     password: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required],
-    }),
-    empresa: new FormControl('ethk', {
-      nonNullable: true,
     }),
   });
 
@@ -165,14 +130,14 @@ export class LoginPageComponent {
 
     this.loading.set(true);
     this.errorMessage.set(null);
-    const { email, password, empresa } = this.loginForm.getRawValue();
+    const { email, password } = this.loginForm.getRawValue();
 
     try {
-      await this.authService.iniciarSesion(email, password, empresa || 'ethk');
+      await this.authService.iniciarSesion(email, password);
       await this.router.navigate(['/inicio']);
     } catch (err) {
       this.errorMessage.set(
-        mensajeDeError(err, 'Credenciales incorrectas o empresa no encontrada.'),
+        mensajeDeError(err, 'Correo o contraseña incorrectos.'),
       );
     } finally {
       this.loading.set(false);

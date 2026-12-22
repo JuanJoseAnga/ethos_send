@@ -1,0 +1,17 @@
+# Cloudflare Tunnel para publicar Ethos Send (https://ethosend.ethonik.com) sin abrir puertos.
+#   1. Añade TUNNEL_TOKEN=... al .env (ya está en .gitignore).
+#   2. docker compose -f compose.yaml -f compose.cloudflare.yaml up -d
+#   3. En Cloudflare (Tunnels → Routes), el Service debe ser:  http://ethos-send:5055
+#      (nombre del servicio + puerto INTERNO del contenedor; no host.docker.internal).
+# noVNC (6080) NO se publica por el túnel: sigue solo en 127.0.0.1.
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: ethos-send-cloudflared
+    restart: unless-stopped
+    # cloudflared lee el token de la variable TUNNEL_TOKEN; así no aparece en los argumentos del proceso.
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN:?Falta TUNNEL_TOKEN en .env}
+    depends_on:
+      - ethos-send

@@ -527,6 +527,11 @@ def trabajo_cuenta(cta, idx, ctx, cfg, prueba):
                             driver, c["numero"], texto, rutas,
                             pie_de_foto=cfg.get("pie", True), detectar_baja=not prueba,
                         )
+                    except sender.CuentaRestringida:
+                        with lock:  # el contacto no tuvo la culpa: vuelve a la cola (otra cuenta o un reanudar lo toma)
+                            ctx["en_curso"].pop(c["numero"], None)
+                            ctx["cola"].appendleft(c)
+                        raise
                     except Exception as e:  # un fallo no detiene el resto
                         estado, detalle = "ERROR", str(e).splitlines()[0][:200]
 

@@ -52,7 +52,6 @@ interface GrupoMenu {
         <app-account-menu
           [nombre]="auth.perfil()?.nombre ?? null"
           [email]="auth.perfil()?.email ?? null"
-          [empresaSlug]="auth.perfil()?.empresa?.slug ?? null"
           [rolLabel]="auth.perfil() ? etiquetaRol(auth.perfil()!.rol) : 'Cuenta'"
           (logout)="cerrarSesion()"
         />
@@ -79,7 +78,7 @@ export class WorkspacePageComponent {
   private readonly router = inject(Router);
 
   readonly nombreEmpresa = computed(
-    () => this.branding.nombre() ?? this.auth.perfil()?.empresa?.slug ?? 'Ethos Send',
+    () => this.branding.nombre() ?? 'Ethos Send',
   );
 
   /** Sin logo, las iniciales de la empresa sobre blanco. */

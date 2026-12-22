@@ -50,7 +50,7 @@ def empresa_del_host(host: str | None) -> str | None:
     # IP de un servidor se leería como el subdominio "3".
     if all(parte.isdigit() for parte in partes):
         return None
-    if len(partes) < 3 or partes[0] in {"www", "api", "app", "rag", "localhost"}:
+    if len(partes) < 3 or partes[0] in {"www", "api", "app", "rag", "ethosend", "localhost"}:
         return None
     return partes[0]
 

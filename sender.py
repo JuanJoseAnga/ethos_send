@@ -54,6 +54,56 @@ def es_dialogo_de_carga(texto):
     return bool(_RE_CARGANDO.search(texto or ""))
 
 
+# Unico aviso que significa "ese numero no tiene WhatsApp": "El numero de telefono compartido a traves de la direccion URL
+# no es valido" / "Phone number shared via url is invalid". Cualquier otro cuadro (novedades como "Ahora puedes hacer
+# llamadas...", avisos de la app) NO dice nada del numero: se cierra y se sigue esperando el chat.
+_RE_NUMERO_INVALIDO = _re0.compile(r"no es v[aá]lido|inv[aá]lid|is invalid|not on whatsapp|no est[aá] en whatsapp|n[aã]o est[aá] no whatsapp",
+                                   _re0.IGNORECASE)
+_RE_BOTON_CERRAR = _re0.compile(r"^(ok|aceptar|entendido|continuar|cerrar|close|got it|continue|ahora no|not now|usar aqu[ií]|use here)$",
+                                _re0.IGNORECASE)
+
+
+# WhatsApp limito la cuenta (antispam): "Tu cuenta esta restringida en los dispositivos vinculados. No puedes iniciar
+# nuevos chats en este momento." No es culpa del contacto: hay que dejar de usar esa cuenta.
+_RE_RESTRINGIDA = _re0.compile(r"cuenta est[aá] restringida|no puedes iniciar nuevos chats|account is restricted|"
+                               r"can.t start new chats|conta est[aá] restrita", _re0.IGNORECASE)
+JS_TEXTO_CHAT = "const m=document.querySelector('#main'); return m ? m.innerText.slice(-2000) : '';"
+
+
+class CuentaRestringida(RuntimeError):
+    """WhatsApp no deja iniciar chats nuevos desde esta cuenta."""
+
+
+def es_cuenta_restringida(texto):
+    return bool(_RE_RESTRINGIDA.search(texto or ""))
+
+
+def _aviso_restriccion(driver):
+    try:
+        return es_cuenta_restringida(driver.execute_script(JS_TEXTO_CHAT) or "")
+    except Exception:
+        return False
+
+
+def es_numero_invalido(texto):
+    return bool(_RE_NUMERO_INVALIDO.search(texto or ""))
+
+
+def _cerrar_aviso(driver, popup):
+    """Intenta cerrar un cuadro informativo de WhatsApp Web (boton OK/Entendido/Cerrar..., o Escape)."""
+    try:
+        for b in popup.find_elements(By.XPATH, './/button | .//*[@role="button"]'):
+            if _RE_BOTON_CERRAR.match((b.text or "").strip()):
+                _click_js(driver, b)
+                return
+    except Exception:
+        pass
+    try:
+        driver.switch_to.active_element.send_keys(Keys.ESCAPE)
+    except Exception:
+        pass
+
+
 def abrir_chat(driver, numero, texto="", timeout=60):
     """Abre el chat (con texto prellenado). Retorna (estado, detalle, caja)."""
     url = f"https://web.whatsapp.com/send?phone={numero}"
@@ -61,20 +111,36 @@ def abrir_chat(driver, numero, texto="", timeout=60):
         url += f"&text={quote(texto)}"
     driver.get(url)
 
+    aviso = {"texto": ""}  # ultimo cuadro desconocido que se vio (si el chat nunca carga, se informa como ERROR)
+
     def caja_o_popup(d):
         cajas = d.find_elements(By.XPATH, XPATH_CAJA_MENSAJE)
         if cajas:
             return ("caja", cajas[0])
-        popups = d.find_elements(By.XPATH, XPATH_POPUP)
-        if popups and popups[0].text.strip() and not es_dialogo_de_carga(popups[0].text):
-            return ("popup", popups[0])
+        for popup in d.find_elements(By.XPATH, XPATH_POPUP):
+            txt = (popup.text or "").strip()
+            if not txt or es_dialogo_de_carga(txt):
+                continue
+            if es_cuenta_restringida(txt):
+                return ("restringida", popup)
+            if es_numero_invalido(txt):
+                return ("popup", popup)
+            aviso["texto"] = txt  # aviso informativo: no dice nada del numero
+            _cerrar_aviso(d, popup)
+        if _aviso_restriccion(d):  # la franja va donde iria la caja de texto, no en un cuadro
+            return ("restringida", None)
         return False
 
     try:
         tipo, elemento = WebDriverWait(driver, timeout).until(caja_o_popup)
     except TimeoutException:
+        if aviso["texto"]:
+            return "ERROR", "No cargo el chat; aviso de WhatsApp: " + aviso["texto"].replace("\n", " ")[:120], None
         return "ERROR", "No cargo el chat (timeout)", None
 
+    if tipo == "restringida":
+        raise CuentaRestringida("WhatsApp restringió esta cuenta: no puede iniciar chats nuevos desde WhatsApp Web. "
+                                "Deja de usarla unos días (revisa 'Mostrar detalles' en el teléfono)")
     if tipo == "popup":
         return "NO_VALIDO", elemento.text.strip().replace("\n", " ")[:150], None
     return "OK", "", elemento
@@ -220,8 +286,11 @@ def _escribir_pie(driver, texto, timeout=15):
 
     caja = WebDriverWait(driver, timeout).until(buscar)
     lineas = texto.split("\n")
+    # WhatsApp pasa al pie el BORRADOR que tuviera el chat (p. ej. el texto de una campana que no llego a salir):
+    # se selecciona todo y se reemplaza, para que el pie sea exactamente `texto`.
     driver.execute_script(
         "const el=arguments[0], ls=arguments[1]; el.focus();"
+        "document.execCommand('selectAll'); document.execCommand('delete');"
         "ls.forEach((l,i)=>{ if(i>0) document.execCommand('insertLineBreak');"
         " if(l) document.execCommand('insertText', false, l); });",
         caja, lineas,
@@ -294,6 +363,34 @@ def _limpiar_caja(caja):
         pass
 
 
+def _texto_cargado(driver, caja, timeout=10):
+    """Lo que tiene la caja una vez que WhatsApp termino de prellenarla (tarda un instante)."""
+    try:
+        WebDriverWait(driver, timeout).until(lambda d: (caja.text or "").strip() != "")
+    except TimeoutException:
+        pass
+    return caja.text or ""
+
+
+def textos_iguales(a, b):
+    """Compara lo que hay en la caja con lo que queremos enviar, ignorando espacios, saltos de linea y emojis
+    (WhatsApp pinta los emojis como imagenes y el texto de la caja no los trae)."""
+    def base(t):
+        return "".join(ch for ch in (t or "").lower() if ch.isalnum())
+    return base(a) == base(b)
+
+
+def _vaciar_caja(driver, caja):
+    """Borra lo que haya en la caja de texto del chat (incluido un borrador viejo)."""
+    try:
+        driver.execute_script(
+            "const el=arguments[0]; el.focus(); document.execCommand('selectAll'); document.execCommand('delete');", caja)
+    except Exception:
+        pass
+    if (getattr(caja, "text", "") or "").strip():
+        _limpiar_caja(caja)
+
+
 def enviar_contacto(driver, numero, mensaje, rutas_adjuntos, pie_de_foto=True, detectar_baja=True):
     """Envia texto y adjuntos a un numero. Retorna (estado, detalle).
 
@@ -307,6 +404,18 @@ def enviar_contacto(driver, numero, mensaje, rutas_adjuntos, pie_de_foto=True, d
     if detectar_baja and _pidio_baja(driver):
         _limpiar_caja(caja)
         return "EXCLUIDO", "Respondio pidiendo no recibir mas mensajes"
+
+    # WhatsApp guarda un borrador por chat: lo que quedo escrito antes (otro envio que no salio) se mezclaria con este.
+    if usar_pie or not mensaje:
+        _vaciar_caja(driver, caja)  # el texto va en el pie (o no hay texto): la caja del chat debe quedar vacia
+    elif not textos_iguales(_texto_cargado(driver, caja), mensaje):
+        _vaciar_caja(driver, caja)  # habia borrador: se borra y se vuelve a cargar el chat solo con nuestro texto
+        estado, detalle, caja = abrir_chat(driver, numero, mensaje)
+        if estado != "OK":
+            return estado, detalle
+        if not textos_iguales(_texto_cargado(driver, caja), mensaje):
+            _vaciar_caja(driver, caja)
+            return "ERROR", "El chat tenia un borrador que no se pudo limpiar; no se envio para no mezclar textos"
 
     if mensaje and not usar_pie:
         enviar_texto(driver, caja)
@@ -365,7 +474,10 @@ def limpiar_respuesta(texto):
 def revisar_chat(driver, numero):
     """Abre el chat y devuelve {entrega, respuestas[]}. entrega: sin_mensaje | pendiente | enviado | entregado | leido | desconocido
     | no_valido | error. No escribe nada en el chat."""
-    estado, detalle, _ = abrir_chat(driver, numero, "")
+    try:
+        estado, detalle, _ = abrir_chat(driver, numero, "")
+    except CuentaRestringida:  # no puede escribir, pero el chat (ticks y respuestas) se sigue viendo
+        estado, detalle = "OK", ""
     if estado == "NO_VALIDO":
         return {"entrega": "no_valido", "respuestas": [], "detalle": detalle}
     if estado != "OK":

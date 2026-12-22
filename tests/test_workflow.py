@@ -549,6 +549,57 @@ def test_dialogo_iniciando_chat_no_es_numero_invalido():
     assert estado == "NO_VALIDO" and "no es válido" in detalle      # un aviso real sigue siendo NO_VALIDO
 
 
+class _DriverNovedades(_DriverChat):
+    """WhatsApp muestra un cuadro de novedades que tapa el chat; al cerrarlo (Escape) aparece la caja."""
+
+    def __init__(self, se_cierra=True):
+        super().__init__(popups_antes=0, final="caja")
+        self.cerrado, self.se_cierra = False, se_cierra
+        driver = self
+
+        class _Activo:
+            def send_keys(self, *_):
+                driver.cerrado = driver.se_cierra
+
+        self.switch_to = type("S", (), {"active_element": _Activo()})()
+
+    def find_elements(self, by, xpath):
+        if "footer" in xpath and "contenteditable" in xpath:
+            return [_Elem()] if self.cerrado else []
+        return [] if self.cerrado else [_Elem("Ahora puedes hacer llamadas y videollamadas en WhatsApp Web.")]
+
+
+def test_aviso_de_novedades_no_marca_numero_invalido():
+    import sender
+    assert not sender.es_numero_invalido("Ahora puedes hacer llamadas y videollamadas en WhatsApp Web.")
+    assert sender.es_numero_invalido("Phone number shared via url is invalid.")
+    estado, _, caja = sender.abrir_chat(_DriverNovedades(), "593986987431", "hola", timeout=10)
+    assert estado == "OK" and caja is not None                       # cerró el aviso y siguió con el chat
+    estado, detalle, _ = sender.abrir_chat(_DriverNovedades(se_cierra=False), "593986987431", "hola", timeout=1)
+    assert estado == "ERROR" and "llamadas" in detalle               # nunca NO_VALIDO: se puede reintentar
+
+
+class _DriverRestringida(_DriverNovedades):
+    """Cuenta limitada por WhatsApp: en lugar de la caja de texto aparece la franja de restriccion."""
+
+    def __init__(self):
+        super().__init__(se_cierra=True)
+
+    def find_elements(self, by, xpath):
+        return []
+
+    def execute_script(self, js):
+        return ("Hoy\nTu cuenta está restringida en los dispositivos vinculados. "
+                "No puedes iniciar nuevos chats en este momento. Mostrar detalles")
+
+
+def test_cuenta_restringida_detiene_la_cuenta_sin_culpar_al_contacto():
+    import pytest
+    import sender
+    with pytest.raises(sender.CuentaRestringida):
+        sender.abrir_chat(_DriverRestringida(), "593986987431", "hola", timeout=5)
+
+
 def test_modo_rapido_sin_pausas(entorno):
     app = entorno.app
     normal = app.parsear_cfg({"mensaje": "x", "delay_min": 8, "delay_max": 20, "larga_cada": 10, "lim_hora": 30, "lim_dia": 200, "horario": True, "calentamiento": True})
@@ -689,3 +740,45 @@ def test_operador_de_envio_solo_carga_y_envia(entorno):
     assert post(e, "/api/campanas/CAMP-1/aprobar").status_code == 403
     yo = e.http.get("/api/v1/auth/yo").get_json()
     assert yo["rol"] == "operador" and set(yo["permisos"]) == {"envio.ver", "envio.enviar"}
+
+
+# ----------------------------------------------------------------- borrador viejo del chat (no mezclar textos)
+class _Caja:
+    def __init__(self, texto=""):
+        self.text = texto
+
+
+def test_textos_iguales_ignora_emojis_espacios_y_formato():
+    import sender
+    assert sender.textos_iguales("¡Hola Diego!  Curso *IA*\n$60", "¡Hola Diego! 🚀 Curso *IA* $60")
+    assert not sender.textos_iguales("Texto de campaña viejo hola esto es una prueba", "hola esto es una prueba")
+
+
+def test_borrador_viejo_se_limpia_antes_de_enviar(monkeypatch):
+    import sender
+    vaciadas, enviados, adjuntos = [], [], []
+    monkeypatch.setattr(sender, "_pidio_baja", lambda d: False)
+    monkeypatch.setattr(sender, "_vaciar_caja", lambda d, caja: vaciadas.append(caja) or setattr(caja, "text", ""))
+    monkeypatch.setattr(sender, "_texto_cargado", lambda d, caja, timeout=10: caja.text)
+    monkeypatch.setattr(sender, "enviar_texto", lambda d, caja: enviados.append(caja.text))
+    monkeypatch.setattr(sender, "enviar_adjunto", lambda d, ruta, pie="": adjuntos.append(pie))
+
+    # con adjunto: el texto va de pie y la caja del chat (con el borrador de la campaña) se vacía antes
+    borrador = _Caja("¡Buenas Diego! Descubre Curso de IA...")
+    monkeypatch.setattr(sender, "abrir_chat", lambda d, n, t="", timeout=60: ("OK", "", borrador))
+    assert sender.enviar_contacto(None, "593999201952", "hola esto es una prueba", ["/x.pdf"]) == ("ENVIADO", "")
+    assert vaciadas == [borrador] and adjuntos == ["hola esto es una prueba"]
+
+    # solo texto: si la caja trae borrador + nuestro texto, se limpia y se vuelve a abrir con el texto exacto
+    vaciadas.clear()
+    cajas = iter([_Caja("borrador viejo hola esto es una prueba"), _Caja("hola esto es una prueba")])
+    monkeypatch.setattr(sender, "abrir_chat", lambda d, n, t="", timeout=60: ("OK", "", next(cajas)))
+    assert sender.enviar_contacto(None, "593999201952", "hola esto es una prueba", []) == ("ENVIADO", "")
+    assert len(vaciadas) == 1 and enviados == ["hola esto es una prueba"]
+
+    # si el borrador no se deja limpiar, NO se envía (mejor un ERROR reintentable que un mensaje mezclado)
+    enviados.clear()
+    monkeypatch.setattr(sender, "_vaciar_caja", lambda d, caja: None)
+    monkeypatch.setattr(sender, "abrir_chat", lambda d, n, t="", timeout=60: ("OK", "", _Caja("borrador viejo hola")))
+    estado, _ = sender.enviar_contacto(None, "593999201952", "hola", [])
+    assert estado == "ERROR" and enviados == []

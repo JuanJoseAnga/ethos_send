@@ -20,7 +20,6 @@ interface Atajo {
   template: `
     <section class="inicio">
       <header>
-        <p class="inicio__antetitulo">{{ empresa() }}</p>
         <h1>Hola, {{ primerNombre() }}</h1>
         <p class="inicio__rol">Entraste como <strong>{{ rol() }}</strong>.</p>
       </header>
@@ -52,7 +51,6 @@ interface Atajo {
 export class HomePageComponent {
   private readonly auth = inject(AuthStore);
 
-  readonly empresa = computed(() => this.auth.perfil()?.empresa?.nombre ?? this.auth.perfil()?.empresa?.slug ?? 'Ethos Send');
   readonly primerNombre = computed(() => (this.auth.perfil()?.nombre ?? '').split(/\s+/)[0] || 'bienvenido');
   readonly rol = computed(() => ETIQUETA_ROL_EMPRESA[this.auth.rol() ?? ''] ?? this.auth.rol() ?? '');
 

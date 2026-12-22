@@ -41,10 +41,10 @@ describe('AuthService + interceptor', () => {
 
   const atenderYo = () => http.expectOne('/api/v1/auth/yo').flush(perfil);
 
-  it('inicia sesión: login, luego perfil, y manda la empresa del formulario', async () => {
-    const entrada = auth.iniciarSesion('ana@local.com', 'clave', 'ethk');
+  it('inicia sesión: login (solo correo y contraseña), luego perfil', async () => {
+    const entrada = auth.iniciarSesion('ana@local.com', 'clave');
     const login = http.expectOne('/api/v1/auth/login');
-    expect(login.request.body).toEqual({ email: 'ana@local.com', password: 'clave', empresa: 'ethk' });
+    expect(login.request.body).toEqual({ email: 'ana@local.com', password: 'clave' });
     expect(login.request.headers.has('Authorization')).toBe(false);
     login.flush(sesion(1));
     await Promise.resolve();

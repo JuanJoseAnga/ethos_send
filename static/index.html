@@ -712,9 +712,10 @@ function validar() {
 $('btnIniciar').onclick = async () => {
   mostrarAviso(''); if (!validar()) return;
   const { ok, d } = await post('/api/iniciar', cuerpo());
-  if (!ok) return mostrarAviso(d.error);
-  const o = d.omitidos, extra = [o.invalidos && `${o.invalidos} inválidos`, o.duplicados && `${o.duplicados} duplicados`,
-    o.ya_enviados && `${o.ya_enviados} ya enviados`, o.excluidos && `${o.excluidos} excluidos`].filter(Boolean);
+  const o = d.omitidos || {}, extra = [o.invalidos && `${o.invalidos} inválidos`, o.duplicados && `${o.duplicados} duplicados`,
+    o.ya_enviados && `${o.ya_enviados} ya enviados antes (desmarca "Omitir números ya enviados" para repetirlos)`,
+    o.excluidos && `${o.excluidos} en la lista de exclusión`].filter(Boolean);
+  if (!ok) return mostrarAviso(d.error + (extra.length ? '. Omitidos: ' + extra.join(', ') : ''));
   if (extra.length) mostrarAviso('Omitidos: ' + extra.join(', '), 'info');
   sondear();
 };

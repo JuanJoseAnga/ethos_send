@@ -1,15 +1,15 @@
 """Rutas de autenticación.
 
-  POST /api/v1/auth/login     email + password + empresa -> access_token + refresh_token
+  POST /api/v1/auth/login     email + password -> access_token + refresh_token
   POST /api/v1/auth/refresh   canjea el refresco por un par nuevo (rotación)
   POST /api/v1/auth/logout    revoca toda la familia de testigos
   GET  /api/v1/auth/yo        perfil, rol y permisos resueltos
   GET  /api/v1/publico/marca  nombre y colores de la empresa, SIN sesión (para el login)
   GET  /.well-known/jwks.json clave pública de verificación
 
-La empresa se resuelve por subdominio y solo si no hay (localhost, IP) se acepta
-el campo `empresa` del formulario: si el cliente pudiera indicarla siempre,
-podría probar la misma contraseña contra todas las empresas.
+Ethos Send trabaja con UNA sola empresa (`NEXUS_EMPRESA`, por defecto `ethk`):
+no se mira el subdominio ni se acepta el campo `empresa`, y el refresh no cambia
+de empresa. Así nadie elige contra qué empresa probar una contraseña.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from identidad import servicio, testigos
 from identidad.config import ajustes
 from identidad.control import obtener
 from identidad.errores import SolicitudInvalida
-from identidad.seguridad import empresa_del_host, solicitante_actual
+from identidad.seguridad import solicitante_actual
 
 bp = Blueprint("identidad", __name__)
 
@@ -45,14 +45,9 @@ def _texto(datos: dict[str, Any], campo: str, obligatorio: bool = True) -> str |
     return valor
 
 
-def _empresa(indicada: str | None) -> str:
-    slug = empresa_del_host(request.host) or (indicada or "").strip().lower()
-    if not slug:
-        raise SolicitudInvalida(
-            "No se pudo determinar la empresa. Entra por el subdominio de tu "
-            "organización o indica su identificador."
-        )
-    return slug
+def _empresa() -> str:
+    """La única empresa del sistema."""
+    return ajustes().empresa_defecto
 
 
 @bp.post("/api/v1/auth/login")
@@ -61,7 +56,7 @@ def login() -> Response:
     sesion = servicio.iniciar_sesion(
         _texto(datos, "email") or "",
         _texto(datos, "password") or "",
-        _empresa(_texto(datos, "empresa", obligatorio=False)),
+        _empresa(),
     )
     return jsonify(sesion.como_respuesta())
 
@@ -70,7 +65,7 @@ def login() -> Response:
 def refresh() -> Response:
     datos = _cuerpo()
     sesion = servicio.refrescar(
-        _texto(datos, "refresh_token") or "", _texto(datos, "empresa_id", obligatorio=False)
+        _texto(datos, "refresh_token") or "", None
     )
     return jsonify(sesion.como_respuesta())
 
@@ -105,10 +100,7 @@ def yo() -> Response:
 @bp.get("/api/v1/publico/marca")
 def marca() -> Response:
     """Lo único del sistema (junto con el login) que responde sin sesión."""
-    slug = empresa_del_host(request.host) or (request.args.get("empresa") or "").strip().lower()
-    if not slug:
-        raise SolicitudInvalida("Indica la organización por subdominio o parámetro.")
-    return jsonify(servicio.marca_publica(slug))
+    return jsonify(servicio.marca_publica(_empresa()))
 
 
 @bp.get("/api/health/live")
