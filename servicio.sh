@@ -7,6 +7,8 @@
 #   ./servicio.sh estado      dice si está corriendo
 #   ./servicio.sh log         muestra el registro en vivo (Ctrl+C para salir)
 #   ./servicio.sh instalar    lo deja como servicio del sistema: arranca solo, junto con nginx y el firewall
+#   ./servicio.sh operador    crea un usuario que solo envía (pregunta correo, nombre y contraseña)
+#   ./servicio.sh usuarios    lista los usuarios; ./servicio.sh clave CORREO cambia una contraseña
 #
 # La app escucha en el 5056; nginx la publica en el 5055 (ver nginx/).
 # Otro puerto:  ETHOS_PORT=5060 ./servicio.sh
@@ -224,5 +226,9 @@ case ${1:-arrancar} in
     estado)    estado ;;
     instalar)  preparar; instalar ;;
     log)       tail -n 50 -f "$LOG" ;;
-    *)         sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+    operador)  shift; preparar_python; .venv/bin/python -m identidad.cli crear-operador "$@" ;;
+    usuarios)  preparar_python; .venv/bin/python -m identidad.cli listar ;;
+    clave)     [ -n "${2:-}" ] || error "Uso: ./servicio.sh clave CORREO"
+               preparar_python; .venv/bin/python -m identidad.cli cambiar-clave --email "$2" ;;
+    *)         sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

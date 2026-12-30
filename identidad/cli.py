@@ -2,6 +2,7 @@
 
   python -m identidad.cli crear-empresa --slug acme --nombre "Acme S.A."
   python -m identidad.cli crear-usuario --empresa ethk --email admin@local.com --nombre Admin --rol admin
+  python -m identidad.cli crear-operador            (pregunta correo, nombre y contraseña; rol operador)
   python -m identidad.cli listar [--empresa ethk]
   python -m identidad.cli cambiar-clave --empresa ethk --email admin@local.com
   python -m identidad.cli desbloquear --email admin@local.com
@@ -69,6 +70,31 @@ def cmd_crear_usuario(args: argparse.Namespace) -> None:
         print("Usuario creado.")
 
 
+def _preguntar(texto: str) -> str:
+    valor = input(texto).strip()
+    if not valor:
+        sys.exit("Ese dato es obligatorio.")
+    return valor
+
+
+def cmd_crear_operador(args: argparse.Namespace) -> None:
+    """Atajo para quien solo envía (pantalla Enviar mensajes). Pregunta lo que falte.
+
+    No le cambia el rol a alguien que ya existe con otro rol: así no se baja por error a un admin."""
+    servicio.preparar()
+    ficha = _empresa(args.empresa)
+    args.email = (args.email or _preguntar("Correo del operador: ")).strip().lower()
+    actual = next((m for m in servicio.listar_miembros(ficha.id) if m["email"] == args.email), None)
+    if actual is not None and actual["rol"] != "operador":
+        sys.exit(f"{args.email} ya existe con el rol «{actual['rol']}». No se cambió nada.")
+    if actual is not None:
+        sys.exit(f"{args.email} ya es operador. Para su contraseña usa: ./servicio.sh clave {args.email}")
+    args.nombre = args.nombre or _preguntar("Nombre: ")
+    args.rol = "operador"
+    cmd_crear_usuario(args)
+    print("Entra con ese correo y contraseña; solo verá «Enviar mensajes».")
+
+
 def cmd_listar(args: argparse.Namespace) -> None:
     servicio.preparar()
     ficha = _empresa(args.empresa)
@@ -115,6 +141,13 @@ def main(argv: list[str] | None = None) -> None:
     u.add_argument("--rol", choices=ROLES_EMPRESA, default="solicitante")
     u.add_argument("--generar", action="store_true", help="Genera una contraseña aleatoria")
     u.set_defaults(fn=cmd_crear_usuario)
+
+    o = sub.add_parser("crear-operador", help="Usuario que solo puede enviar (rol operador)")
+    o.add_argument("--empresa", default=ajustes().empresa_defecto)
+    o.add_argument("--email", help="Si falta, se pregunta")
+    o.add_argument("--nombre", help="Si falta, se pregunta")
+    o.add_argument("--generar", action="store_true", help="Genera una contraseña aleatoria")
+    o.set_defaults(fn=cmd_crear_operador)
 
     li = sub.add_parser("listar")
     li.add_argument("--empresa", default=ajustes().empresa_defecto)

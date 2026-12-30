@@ -23,6 +23,9 @@ La primera vez tarda uno o dos minutos y necesita internet.
 | `./servicio.sh estado` | Dice si está corriendo |
 | `./servicio.sh instalar` | Lo deja como servicio del sistema: arranca solo al encender, junto con nginx |
 | `./servicio.sh log` | Muestra el registro en vivo (`datos/servicio.log`) |
+| `./servicio.sh operador` | Crea un usuario que solo envía (pregunta correo, nombre y contraseña) |
+| `./servicio.sh usuarios` | Lista los usuarios |
+| `./servicio.sh clave CORREO` | Cambia la contraseña de un usuario |
 
 Para usar otro puerto, ponlo en cada comando: `ETHOS_PORT=5060 ./servicio.sh`.
 
@@ -84,8 +87,9 @@ ninguna pestaña de WhatsApp; solo ve la pantalla de la app.
    y escanea el QR. La ventana se abre en la pantalla de la Raspberry y la sesión queda guardada.
    La app tiene que correr dentro de la sesión de escritorio (`./servicio.sh` desde una terminal del escritorio,
    o `./servicio.sh instalar`, que guarda el `DISPLAY` de esa sesión).
-2. **Crea el usuario del operador:**
-   `.venv/bin/python -m identidad.cli crear-usuario --email CORREO --nombre "Nombre" --rol operador`
+2. **Crea el usuario del operador:** `./servicio.sh operador`. Pregunta el correo, el nombre y la contraseña
+   (dos veces, sin mostrarla) y lo crea con el rol `operador`. Si el correo ya existe con otro rol, no cambia nada.
+   `./servicio.sh usuarios` lista quién hay y `./servicio.sh clave CORREO` cambia una contraseña.
 3. **El operador entra** con su correo y contraseña. Solo ve **Enviar mensajes** (`/enviar`): sube el archivo de contactos,
    escribe el mensaje, agrega imágenes o PDF si hace falta y pulsa **Iniciar envío**. Ve una barra con el porcentaje,
    cuántos salieron y cuántos fallaron. Puede detener su envío y reanudar uno pendiente.
@@ -157,7 +161,8 @@ ETHOS_PORT=5055 ./servicio.sh
 | `config.py` | Perfil `envio_operador` con las pausas y límites del operador |
 | `static/enviar.html` | Pantalla del operador: contactos, mensaje, adjuntos, prueba, iniciar, detener y barra de avance |
 | `agent-ui` | Ruta `/enviar` y su entrada en el menú y en Inicio; `/envio` exige `envio.detalle` |
-| `tests/` | Pruebas del operador (backend) y de los atajos de Inicio (front) |
+| `servicio.sh`, `identidad/cli.py` | `./servicio.sh operador` crea un usuario operador; `usuarios` y `clave CORREO` |
+| `tests/` | Pruebas del operador (backend), del atajo de terminal y de los atajos de Inicio (front) |
 
 ## Qué no se sube a git
 
