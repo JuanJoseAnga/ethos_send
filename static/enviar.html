@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/static/puente-auth.js"></script>
+<title>Ethonik · Enviar mensajes</title>
+<link rel="icon" type="image/png" href="/static/favicon.png">
+<!--
+  Pantalla del operador de envío (permiso envio.enviar sin envio.operar).
+
+  Solo carga contactos, mensaje y adjuntos, lanza el envío y muestra el avance (porcentaje y totales).
+  Aquí NO se abre WhatsApp: las ventanas de WhatsApp Web las abre el servidor en el equipo donde corre la app
+  (la Raspberry), con las sesiones que vinculó un aprobador. Las pausas y límites también los pone el servidor.
+-->
+<style>
+  :root {
+    --bg:#f5f7f6; --card:#fff; --text:#1d2723; --muted:#6a7773; --line:#e3e8e5; --soft:#f0f3f1;
+    --brand:#0d4a2d; --brand-d:#07331e; --brand-soft:#eaf6dd; --danger:#c0392b; --lime:#8cdc00; --on-brand:#fff;
+    --ok-bg:#e9f6dc; --err-bg:#fbe9e7; --warn-bg:#fff4dc; --warn-fg:#8a6100; --shadow:0 1px 2px rgba(20,40,32,.04);
+  }
+  :root.embebido.oscuro { --bg:#0f1412; --card:#171e1b; --text:#e8eeeb; --muted:#94a49d; --line:#27312d; --soft:#1e2723;
+    --brand:#8cdc00; --brand-d:#a4ec28; --brand-soft:#1e2d12; --on-brand:#0a2414; --ok-bg:#1d2e12; --err-bg:#3a1f1b;
+    --warn-bg:#3a2f14; --warn-fg:#e6b84a; --shadow:none; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif; }
+  .page { padding:20px 24px 56px; max-width:860px; }
+  h1 { font-size:24px; margin:0; letter-spacing:-.01em; }
+  .sub { color:var(--muted); margin:6px 0 18px; max-width:70ch; }
+  section.card { background:var(--card); border:1px solid var(--line); border-radius:12px; margin-bottom:16px; box-shadow:var(--shadow); }
+  .card-h { display:flex; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid var(--line); }
+  .card-h .n { width:28px; height:28px; border-radius:8px; background:var(--brand-soft); color:var(--brand); display:grid; place-items:center; font-weight:700; font-size:13px; flex:none; }
+  .card-h h2 { margin:0; font-size:15.5px; } .card-h p { margin:1px 0 0; color:var(--muted); font-size:12.5px; }
+  .card-b { padding:16px 18px 18px; }
+  .drop { border:1.5px dashed var(--line); border-radius:10px; padding:22px 16px; text-align:center; color:var(--muted); cursor:pointer; background:var(--bg); }
+  .drop.over, .drop:hover { border-color:var(--brand); color:var(--brand); background:var(--brand-soft); }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin-top:12px; }
+  label { display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:var(--muted); font-weight:500; }
+  select, input[type=text], textarea { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 11px; font:inherit; font-size:14px; }
+  select:focus, input:focus, textarea:focus { outline:none; border-color:var(--brand); }
+  textarea { width:100%; min-height:130px; resize:vertical; }
+  .check { flex-direction:row; align-items:center; gap:8px; color:var(--text); font-weight:400; font-size:13.5px; margin-top:10px; }
+  input[type=checkbox] { accent-color:var(--brand); width:15px; height:15px; margin:0; }
+  .pill { padding:3px 11px; border-radius:99px; font-size:12px; background:var(--soft); border:1px solid var(--line); font-weight:500; }
+  .pill.ok { background:var(--ok-bg); border-color:transparent; color:var(--brand); } .pill.bad { background:var(--err-bg); border-color:transparent; color:var(--danger); }
+  .stats { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 8px; }
+  .chip { border:1px solid var(--line); background:var(--soft); color:var(--text); border-radius:99px; padding:3px 11px; font-size:12px; cursor:pointer; font-family:ui-monospace,Menlo,monospace; }
+  .preview { margin-top:12px; padding:12px 14px; background:var(--ok-bg); border-radius:10px; white-space:pre-wrap; border-left:3px solid var(--brand); }
+  .preview small { display:block; color:var(--muted); font-weight:600; margin-bottom:4px; }
+  .files { list-style:none; padding:0; margin:12px 0 0; }
+  .files li { display:flex; justify-content:space-between; gap:8px; padding:8px 12px; border:1px solid var(--line); border-radius:8px; margin-bottom:6px; }
+  .files button { background:none; border:0; color:var(--danger); cursor:pointer; font-size:18px; line-height:1; }
+  button.primary { background:var(--brand); color:var(--on-brand); border:1px solid var(--brand); border-radius:8px; padding:10px 22px; font:inherit; font-weight:600; cursor:pointer; }
+  button.primary:hover { background:var(--brand-d); }
+  button.sec { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 16px; font:inherit; cursor:pointer; }
+  button.sm { padding:6px 12px; font-size:13px; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .btns { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+  .hint { font-size:12.5px; color:var(--muted); margin-top:8px; }
+  .msg { margin-top:12px; padding:10px 14px; border-radius:8px; font-size:13.5px; }
+  .msg.err { background:var(--err-bg); color:var(--danger); } .msg.info { background:var(--warn-bg); color:var(--warn-fg); }
+  .banner { background:var(--warn-bg); color:var(--warn-fg); border-radius:12px; padding:12px 16px; margin-bottom:16px; display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; font-weight:500; }
+  .progreso { margin-top:18px; padding:16px; border:1px solid var(--line); border-radius:12px; background:var(--soft); }
+  .progreso .pct { font-size:34px; font-weight:700; letter-spacing:-.02em; line-height:1; }
+  .progreso .fase { color:var(--muted); margin-top:6px; }
+  .bar { height:12px; background:var(--card); border:1px solid var(--line); border-radius:99px; overflow:hidden; margin-top:12px; }
+  .bar > div { height:100%; width:0; background:linear-gradient(90deg,var(--brand),var(--lime)); transition:width .4s; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Enviar mensajes por WhatsApp</h1>
+  <p class="sub">Carga tus contactos y el mensaje, y pulsa Iniciar envío. Los mensajes salen desde el equipo donde está instalada la app:
+    en esta pantalla no se abre WhatsApp, solo ves el avance.</p>
+
+  <div class="banner" id="bannerCola" hidden>
+    <span id="bannerTxt"></span>
+    <span><button class="primary sm" id="btnReanudar">Reanudar</button> <button class="sec sm" id="btnDescartar">Descartar</button></span>
+  </div>
+
+  <section class="card">
+    <div class="card-h"><span class="n">1</span><div><h2>Contactos</h2><p>Archivo .csv o .xlsx con una columna de números</p></div></div>
+    <div class="card-b">
+      <div class="drop" id="dropContactos">Arrastra aquí tu archivo, o haz clic para elegirlo</div>
+      <input type="file" id="fileContactos" accept=".csv,.xlsx,.xlsm,.txt" hidden>
+      <div id="bloqueContactos" hidden>
+        <div class="row">
+          <label>Columna del número <select id="colNumero"></select></label>
+          <label>Columna del nombre <select id="colNombre"></select></label>
+          <label>Prefijo de país (opcional) <input type="text" id="prefijo" placeholder="593" size="5"></label>
+        </div>
+        <div class="stats" id="stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="n">2</span><div><h2>Mensaje</h2><p>Puedes usar los datos del archivo, como {{name}}</p></div></div>
+    <div class="card-b">
+      <div class="row" style="margin-top:0" id="filaPlantillas" hidden>
+        <label>Plantillas guardadas <select id="selPlantilla"><option value="">(elegir…)</option></select></label>
+      </div>
+      <div class="chips" id="chips" style="margin-top:12px"></div>
+      <textarea id="mensaje" placeholder="Hola {{name|cliente}}, te escribimos de..."></textarea>
+      <label class="check"><input type="checkbox" id="baja"> Agregar al final: "Si no deseas recibir más mensajes, responde BAJA."</label>
+      <div class="preview" id="preview" hidden><small>Vista previa (primer contacto)</small><span id="previewTexto"></span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="n">3</span><div><h2>Imágenes o PDFs <span style="font-weight:400;color:var(--muted)">(opcional)</span></h2><p>Los reciben todos los contactos</p></div></div>
+    <div class="card-b">
+      <div class="drop" id="dropAdj">Arrastra aquí los archivos, o haz clic</div>
+      <input type="file" id="fileAdj" multiple hidden>
+      <ul class="files" id="listaAdj"></ul>
+      <label class="check"><input type="checkbox" id="pie" checked> Enviar el texto como pie de la imagen (un solo mensaje)</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="n">4</span><div><h2>Envío</h2><p>Pausas y límites los fija el administrador para cuidar las cuentas</p></div></div>
+    <div class="card-b">
+      <div class="row" style="margin-top:0">
+        <label>Tu número para una prueba <input type="text" id="numeroPrueba" placeholder="593991234567"></label>
+        <button class="sec" id="btnPrueba">Enviarme una prueba</button>
+      </div>
+      <div class="btns">
+        <button class="primary" id="btnIniciar">Iniciar envío</button>
+        <button class="sec" id="btnDetener" disabled>Detener</button>
+      </div>
+      <div id="aviso"></div>
+
+      <div class="progreso" id="progreso" hidden>
+        <div class="pct" id="pct">0%</div>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="barraRol"><div id="barra"></div></div>
+        <div class="fase" id="faseTxt"></div>
+        <div class="stats" id="conteo"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const ACTIVAS = ['iniciando', 'esperando_login', 'enviando', 'revisando', 'programado', 'fuera_horario', 'limite_hora'];
+let columnas = [], filas = [], adjuntos = [], plantillas = [], timer = null;
+
+const normalizar = (n, pref) => { let d = String(n || '').replace(/\D/g, ''); if (pref && d && !d.startsWith(pref) && d.length <= 10) d = pref + d; return d; };
+const esValido = d => d.length >= 8 && d.length <= 15;
+const fmtTam = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.ceil(b / 1024) + ' KB';
+const fmtEspera = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+function aviso(txt, tipo = 'err') { $('aviso').innerHTML = ''; if (!txt) return; const d = document.createElement('div'); d.className = 'msg ' + tipo; d.textContent = txt; $('aviso').appendChild(d); }
+async function api(url, opts) { const r = await fetch(url, opts); let d = {}; try { d = await r.json(); } catch (e) {} return { ok: r.ok, status: r.status, d }; }
+const post = (url, body) => api(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+function zona(drop, input, cb, multiple) {
+  drop.onclick = () => input.click();
+  input.onchange = () => { if (input.files.length) cb(multiple ? [...input.files] : input.files[0]); input.value = ''; };
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files.length) cb(multiple ? [...e.dataTransfer.files] : e.dataTransfer.files[0]); };
+}
+function opciones(sel, lista, vacio) {
+  sel.innerHTML = '';
+  if (vacio) sel.add(new Option('(ninguna)', ''));
+  lista.forEach(c => sel.add(new Option(c, c)));
+}
+
+// ---------- contactos
+zona($('dropContactos'), $('fileContactos'), async f => {
+  const fd = new FormData(); fd.append('archivo', f);
+  const { ok, d } = await api('/api/contactos', { method: 'POST', body: fd });
+  if (!ok) return aviso(d.error || 'No se pudo leer el archivo');
+  aviso('');
+  columnas = d.columnas; filas = d.filas;
+  $('dropContactos').textContent = `✔ ${f.name} (${filas.length} filas). Clic para cambiar`;
+  opciones($('colNumero'), columnas, false); opciones($('colNombre'), columnas, true);
+  $('colNumero').value = d.col_numero || columnas[0]; $('colNombre').value = d.col_nombre || '';
+  $('bloqueContactos').hidden = false; refrescar();
+}, false);
+['colNumero', 'colNombre', 'prefijo'].forEach(id => $(id).addEventListener('input', refrescar));
+
+function contactos() {
+  const cn = $('colNumero').value, cm = $('colNombre').value;
+  return filas.map(f => ({ numero: f[cn], datos: { ...f, name: cm ? f[cm] : '' }, adjunto: '' }));
+}
+function refrescar() {
+  if (!filas.length) return;
+  const pref = $('prefijo').value.replace(/\D/g, ''), vistos = new Set(); let ok = 0, malos = 0;
+  contactos().forEach(c => { const n = normalizar(c.numero, pref); if (!esValido(n)) malos++; else if (!vistos.has(n)) { vistos.add(n); ok++; } });
+  $('stats').innerHTML = '';
+  const p = (t, cls) => { const s = document.createElement('span'); s.className = 'pill ' + cls; s.textContent = t; $('stats').appendChild(s); };
+  p(`${ok} números válidos`, 'ok'); if (malos) p(`${malos} no válidos`, 'bad'); p(`${filas.length} filas`, '');
+  $('chips').innerHTML = '';
+  ['name', ...columnas.filter(c => c.toLowerCase() !== 'name')].forEach(v => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = `{{${v}}}`;
+    b.onclick = () => { const ta = $('mensaje'), s = ta.selectionStart; ta.value = ta.value.slice(0, s) + b.textContent + ta.value.slice(ta.selectionEnd); ta.focus(); vistaPrevia(); };
+    $('chips').appendChild(b);
+  });
+  vistaPrevia();
+}
+
+// ---------- mensaje
+function personalizar(m, datos) {
+  const d = Object.fromEntries(Object.entries(datos).map(([k, v]) => [k.toLowerCase(), String(v ?? '').trim()]));
+  m = m.replace(/\{\{\s*([^{}|]+?)\s*(?:\|\s*([^{}]*?)\s*)?\}\}/g, (_, k, def) => d[k.toLowerCase()] || def || '');
+  return m.replace(/\{([^{}|]*(?:\|[^{}|]*)+)\}/g, (_, o) => { const a = o.split('|'); return a[Math.floor(Math.random() * a.length)].trim(); });
+}
+function vistaPrevia() {
+  const m = $('mensaje').value;
+  if (!m.trim()) { $('preview').hidden = true; return; }
+  let txt = personalizar(m, filas.length ? contactos()[0].datos : {});
+  if ($('baja').checked) txt += '\n\nSi no deseas recibir mas mensajes, responde BAJA.';
+  $('previewTexto').textContent = txt; $('preview').hidden = false;
+}
+$('mensaje').addEventListener('input', vistaPrevia); $('baja').addEventListener('change', vistaPrevia);
+
+async function cargarPlantillas() {
+  const { ok, d } = await api('/api/plantillas'); plantillas = ok && Array.isArray(d) ? d : [];
+  $('filaPlantillas').hidden = !plantillas.length;
+  plantillas.forEach((p, i) => $('selPlantilla').add(new Option(p.nombre, String(i))));
+}
+$('selPlantilla').onchange = () => { const p = plantillas[$('selPlantilla').value]; if (!p) return; $('mensaje').value = p.mensaje; adjuntos = p.adjuntos || []; pintarAdj(); vistaPrevia(); };
+
+// ---------- adjuntos
+zona($('dropAdj'), $('fileAdj'), async fs => {
+  const fd = new FormData(); fs.forEach(f => fd.append('archivos', f));
+  const { ok, d } = await api('/api/adjuntos', { method: 'POST', body: fd });
+  if (!ok) return aviso('No se pudieron subir los archivos');
+  adjuntos.push(...d.adjuntos); pintarAdj();
+}, true);
+function pintarAdj() {
+  $('listaAdj').innerHTML = '';
+  adjuntos.forEach((a, i) => {
+    const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('button');
+    s.textContent = `${a.nombre}${a.tam ? ' · ' + fmtTam(a.tam) : ''}`; b.textContent = '×'; b.title = 'Quitar';
+    b.onclick = () => { adjuntos.splice(i, 1); pintarAdj(); };
+    li.append(s, b); $('listaAdj').appendChild(li);
+  });
+}
+
+// ---------- envío (el servidor pone pausas, límites y cuentas)
+function cuerpo() {
+  return { contactos: contactos(), mensaje: $('mensaje').value, adjuntos: adjuntos.map(a => a.id), prefijo: $('prefijo').value,
+           pie: $('pie').checked, baja: $('baja').checked, omitir_enviados: true };
+}
+function validar() {
+  if (!filas.length) { aviso('Carga primero un archivo de contactos'); return false; }
+  if (!$('mensaje').value.trim() && !adjuntos.length) { aviso('Escribe un mensaje o agrega un archivo'); return false; }
+  return true;
+}
+$('btnIniciar').onclick = async () => {
+  aviso(''); if (!validar()) return;
+  if (!confirm('¿Iniciar el envío a los contactos del archivo?')) return;
+  const { ok, d } = await post('/api/iniciar', cuerpo());
+  const o = d.omitidos || {}, extra = [o.invalidos && `${o.invalidos} no válidos`, o.duplicados && `${o.duplicados} repetidos`,
+    o.ya_enviados && `${o.ya_enviados} ya recibieron un envío antes`, o.excluidos && `${o.excluidos} pidieron no recibir mensajes`].filter(Boolean);
+  if (!ok) return aviso((d.error || 'No se pudo iniciar') + (extra.length ? '. Omitidos: ' + extra.join(', ') : ''));
+  aviso(`Envío iniciado con ${(d.cuentas || []).join(', ') || 'la cuenta del equipo'}.` + (extra.length ? ' Omitidos: ' + extra.join(', ') + '.' : ''), 'info');
+  sondear();
+};
+$('btnPrueba').onclick = async () => {
+  aviso(''); if (!validar()) return;
+  if (!$('numeroPrueba').value.trim()) return aviso('Escribe tu número para la prueba');
+  const { ok, d } = await post('/api/prueba', { ...cuerpo(), numero_prueba: $('numeroPrueba').value });
+  if (!ok) return aviso(d.error || 'No se pudo enviar la prueba');
+  aviso('Prueba en camino a tu número.', 'info'); sondear();
+};
+$('btnDetener').onclick = async () => {
+  const { ok, d } = await post('/api/detener'); if (!ok) return aviso(d.error || 'No se pudo detener');
+  $('btnDetener').disabled = true;
+};
+$('btnReanudar').onclick = async () => { const { ok, d } = await post('/api/reanudar'); if (!ok) return aviso(d.error); $('bannerCola').hidden = true; sondear(); };
+$('btnDescartar').onclick = async () => { if (!confirm('¿Descartar los contactos pendientes?')) return; await api('/api/cola', { method: 'DELETE' }); $('bannerCola').hidden = true; };
+
+// ---------- avance
+function sondear() { clearInterval(timer); progreso(); timer = setInterval(progreso, 1500); }
+async function progreso() {
+  const { ok, d: e } = await api('/api/progreso'); if (!ok) return;
+  const activo = ACTIVAS.includes(e.fase);
+  $('btnIniciar').disabled = activo; $('btnPrueba').disabled = activo;
+  if (e.ajeno) {
+    $('btnDetener').disabled = true; $('progreso').hidden = !activo;
+    $('pct').textContent = '…'; $('barra').style.width = '0'; $('conteo').innerHTML = '';
+    $('faseTxt').textContent = 'El equipo está enviando una campaña aprobada. Podrás enviar cuando termine.';
+  } else {
+    $('btnDetener').disabled = !activo;
+    $('progreso').hidden = e.fase === 'inactivo';
+    $('pct').textContent = e.porcentaje + '%'; $('barra').style.width = e.porcentaje + '%'; $('barraRol').setAttribute('aria-valuenow', e.porcentaje);
+    const espera = e.espera ? ` Próximo mensaje en ${fmtEspera(e.espera)}.` : '';
+    $('faseTxt').textContent = {
+      iniciando: 'Preparando WhatsApp en el equipo…',
+      esperando_login: 'La cuenta de WhatsApp del equipo no tiene la sesión iniciada. Pide a un aprobador que la vincule en el equipo donde está la app.',
+      enviando: `Enviando ${e.hechos} de ${e.total}.` + espera,
+      programado: 'Programado.' + espera, fuera_horario: 'Fuera del horario permitido; sigue solo cuando se abra.',
+      limite_hora: 'Se llegó al límite por hora; sigue solo.' + espera,
+      limite_dia: `Se llegó al límite del día. Quedan ${e.total - e.hechos} en cola: pulsa Reanudar mañana.`,
+      finalizado: `Terminado: ${e.hechos} de ${e.total}.`, detenido: `Detenido en ${e.hechos} de ${e.total}. Lo que falta quedó guardado.`,
+      error: 'Hubo un problema: ' + (e.error || 'revisa con un aprobador.'),
+    }[e.fase] || '';
+    if (e.error && e.fase !== 'error') $('faseTxt').textContent += ' ' + e.error;
+    $('conteo').innerHTML = '';
+    const p = (t, cls) => { const s = document.createElement('span'); s.className = 'pill ' + cls; s.textContent = t; $('conteo').appendChild(s); };
+    if (e.total) { p(`${e.enviados} enviados`, 'ok'); if (e.errores) p(`${e.errores} con error`, 'bad'); if (e.no_validos) p(`${e.no_validos} sin WhatsApp`, ''); if (e.excluidos) p(`${e.excluidos} excluidos`, ''); }
+  }
+  if (!activo) { clearInterval(timer); timer = null; revisarCola(); }
+}
+async function revisarCola() {
+  const { ok, d } = await api('/api/cola'); if (!ok) return;
+  $('bannerCola').hidden = !(d.pendientes > 0);
+  if (d.pendientes > 0) $('bannerTxt').textContent = `Hay un envío pendiente: ${d.pendientes} contactos sin procesar.`;
+}
+
+cargarPlantillas(); revisarCola();
+api('/api/progreso').then(({ ok, d }) => { if (ok && ACTIVAS.includes(d.fase)) sondear(); else if (ok && d.fase !== 'inactivo') progreso(); });
+</script>
+</body>
+</html>

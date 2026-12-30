@@ -20,6 +20,12 @@ DEFECTO = {
     "bloquear_envio_manual": False,   # True: el envio libre de la pantalla antigua queda deshabilitado
     "revision_automatica": True,      # a las 48 h, antes del informe final, se leen los chats (respuestas y ticks)
     "responsable_email": "",          # recibe los avisos (faltan datos 48 h, informes)
+    # Pausas y limites del envio manual de quien NO gestiona el envio (rol operador). El servidor los impone:
+    # lo que mande su navegador en estos campos se ignora. Se cambian aqui (datos/config.json), como admin.
+    "envio_operador": {
+        "delay_min": 8, "delay_max": 20, "larga_cada": 10, "larga_min": 60, "larga_max": 120,
+        "lim_hora": 30, "lim_dia": 200, "calentamiento": False, "horario": False, "h_ini": "08:00", "h_fin": "20:00",
+    },
     "correo": {
         "activo": False,
         "imap_host": "imap.gmail.com", "imap_port": 993,

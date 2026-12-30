@@ -731,15 +731,118 @@ def test_operador_de_envio_solo_carga_y_envia(entorno):
     assert r.status_code != 403
     for url in ("/api/iniciar", "/api/prueba", "/api/reanudar", "/api/detener"):
         assert post(e, url).status_code != 403, url
-    for ruta in ("/api/estado", "/api/cuentas", "/api/plantillas", "/api/cola"):
+    for ruta in ("/api/progreso", "/api/cuentas", "/api/plantillas", "/api/cola"):
         assert e.http.get(ruta).status_code == 200, ruta
+    assert e.http.get("/api/estado").status_code == 403                  # el detalle numero por numero no es suyo
     for url, datos in (("/api/cuentas", {"nombre": "X"}), ("/api/plantillas", {"nombre": "p", "mensaje": "hola"}), ("/api/excluidos", {"texto": "593999"})):
         assert post(e, url, datos).status_code == 403, url
+    for url in ("/api/cuentas/1/abrir", "/api/cuentas/1/verificar"):  # no abre ni mira navegadores del equipo
+        assert post(e, url).status_code == 403, url
     assert e.http.get("/api/reportes").status_code == 403
     assert e.http.get("/api/campanas").status_code == 403
     assert post(e, "/api/campanas/CAMP-1/aprobar").status_code == 403
     yo = e.http.get("/api/v1/auth/yo").get_json()
     assert yo["rol"] == "operador" and set(yo["permisos"]) == {"envio.ver", "envio.enviar"}
+
+
+def _envio_capturado(e, monkeypatch):
+    """Reemplaza el envio real de app.py (Selenium) por un registro: nunca se abre un navegador en los tests."""
+    lanzados = []
+    monkeypatch.setattr(e.app, "iniciar_trabajo", lambda c, cfg, prueba=False: lanzados.append((c, cfg, prueba)))
+    monkeypatch.setattr(e.app, "ocupado", lambda: False)
+    return lanzados
+
+
+ENVIO_ACELERADO = {"contactos": [{"numero": "593999000001", "datos": {"name": "Ana"}}], "mensaje": "Hola {{name}}",
+                   "delay_min": 0, "delay_max": 0, "larga_cada": 0, "lim_hora": 0, "lim_dia": 0, "rapido": True,
+                   "navegador": "edge", "programado": "2999-01-01T08:00", "tanda": 0}
+
+
+def test_operador_no_elige_pausas_ni_limites(entorno, monkeypatch):
+    """Lo que protege las cuentas lo pone el servidor aunque el navegador del operador mande otra cosa."""
+    e = entorno
+    lanzados = _envio_capturado(e, monkeypatch)
+    login(e, "operador", "Doris")
+    r = post(e, "/api/iniciar", ENVIO_ACELERADO)
+    assert r.status_code == 200, r.get_json()
+    assert r.get_json()["cuentas"] == ["Cuenta 1"]
+    _, cfg, prueba = lanzados[-1]
+    assert not prueba and not cfg["rapido"] and cfg["navegador"] == "auto" and cfg["programado"] == ""
+    assert (cfg["dmin"], cfg["dmax"], cfg["larga_cada"], cfg["lim_hora"], cfg["lim_dia"]) == (8, 20, 10, 30, 200)
+    assert cfg["tanda"] == e.app.TANDA_INICIAL and cfg["mensaje"] == "Hola {{name}}"
+
+    # el admin cambia ese perfil en datos/config.json, no el operador
+    e.config.guardar({"envio_operador": {"lim_dia": 50}})
+    assert post(e, "/api/prueba", dict(ENVIO_ACELERADO, numero_prueba="593999000009")).status_code == 200
+    _, cfg, prueba = lanzados[-1]
+    assert prueba and cfg["lim_dia"] == 50 and cfg["dmin"] == 8 and not cfg["rapido"]
+
+
+def test_aprobador_conserva_sus_pausas(entorno, monkeypatch):
+    e = entorno
+    lanzados = _envio_capturado(e, monkeypatch)
+    login(e, "aprobador", "Carla")
+    assert post(e, "/api/iniciar", dict(ENVIO_ACELERADO, cuentas=["1"])).status_code == 200
+    _, cfg, _ = lanzados[-1]
+    assert cfg["rapido"] and cfg["navegador"] == "edge" and cfg["dmin"] == 0
+
+
+def test_operador_envia_con_las_cuentas_vinculadas(entorno, monkeypatch):
+    e = entorno
+    lanzados = _envio_capturado(e, monkeypatch)
+    e.app.guardar_cuentas([{"id": "1", "nombre": "Cuenta 1", "puerto": 9222},
+                           {"id": "2", "nombre": "Ventas", "puerto": 9223, "telefono": "593999111222"},
+                           {"id": "3", "nombre": "Soporte", "puerto": 9224, "telefono": "593999333444"}])
+    login(e, "operador", "Doris")
+    r = post(e, "/api/iniciar", ENVIO_ACELERADO)
+    assert r.status_code == 200 and r.get_json()["cuentas"] == ["Ventas", "Soporte"]
+    assert lanzados[-1][1]["cuentas"] == ["2", "3"]
+
+
+def test_reanudar_como_operador_usa_la_proteccion(entorno, monkeypatch):
+    e = entorno
+    lanzados = _envio_capturado(e, monkeypatch)
+    cfg_rapida = e.app.parsear_cfg(dict(ENVIO_ACELERADO, cuentas=["1"]))
+    e.app.escribir_json(e.app.F_COLA, {"contactos": [{"numero": "593999000001", "nombre": "Ana", "datos": {}, "adjunto": ""}], "cfg": cfg_rapida})
+    login(e, "operador", "Doris")
+    assert post(e, "/api/reanudar").status_code == 200
+    cfg = lanzados[-1][1]
+    assert not cfg["rapido"] and cfg["dmin"] == 8 and cfg["lim_dia"] == 200
+
+
+def test_progreso_sin_numeros_ni_nombres(entorno, monkeypatch):
+    e = entorno
+    monkeypatch.setitem(e.app.ESTADO, "fase", "enviando")
+    monkeypatch.setitem(e.app.ESTADO, "total", 4)
+    monkeypatch.setitem(e.app.ESTADO, "hechos", 3)
+    monkeypatch.setitem(e.app.ESTADO, "campana", "")
+    monkeypatch.setitem(e.app.ESTADO, "cuentas", {"1": {"nombre": "Cuenta 1", "fase": "enviando", "info": "", "enviados": 2, "errores": 1, "espera": 0}})
+    monkeypatch.setitem(e.app.ESTADO, "resultados", [
+        {"numero": "593999000001", "nombre": "Ana", "estado": "ENVIADO", "detalle": "", "hora": "10:00:00", "cuenta": "Cuenta 1"},
+        {"numero": "593999000002", "nombre": "Luis", "estado": "ENVIADO", "detalle": "", "hora": "10:00:20", "cuenta": "Cuenta 1"},
+        {"numero": "593999000003", "nombre": "Eva", "estado": "ERROR", "detalle": "timeout", "hora": "10:00:40", "cuenta": "Cuenta 1"}])
+    login(e, "operador", "Doris")
+    r = e.http.get("/api/progreso")
+    d = r.get_json()
+    assert (d["porcentaje"], d["hechos"], d["total"], d["enviados"], d["errores"]) == (75, 3, 4, 2, 1)
+    assert "593999" not in r.get_data(as_text=True) and "Ana" not in r.get_data(as_text=True)
+
+    # si lo que corre es una campana del workflow, el operador solo sabe que el equipo esta ocupado
+    monkeypatch.setitem(e.app.ESTADO, "campana", "CAMP-7")
+    assert e.http.get("/api/progreso").get_json() == {"fase": "enviando", "ajeno": True}
+
+
+def test_operador_no_detiene_una_campana(entorno, monkeypatch):
+    e = entorno
+    e.app.DETENER.clear()   # otros tests lo dejan puesto
+    monkeypatch.setattr(e.app, "ocupado", lambda: True)
+    monkeypatch.setitem(e.app.ESTADO, "campana", "CAMP-7")
+    login(e, "operador", "Doris")
+    assert post(e, "/api/detener").status_code == 403
+    assert not e.app.DETENER.is_set()
+    monkeypatch.setitem(e.app.ESTADO, "campana", "")
+    assert post(e, "/api/detener").status_code == 200   # su propio envio manual si lo puede detener
+    e.app.DETENER.clear()
 
 
 # ----------------------------------------------------------------- borrador viejo del chat (no mezclar textos)

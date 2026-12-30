@@ -50,11 +50,20 @@ export const routes: Routes = [
         title: 'Nueva campaña | Ethos Send',
       },
       {
+        // Pantalla completa: cuentas, pausas y resultado número por número.
         path: 'envio',
-        canActivate: [exigir('envio.ver')],
+        canActivate: [exigir('envio.detalle')],
         loadComponent: marco,
         data: pantalla('/static/index.html', 'Envío manual'),
         title: 'Envío manual | Ethos Send',
+      },
+      {
+        // Operador: carga y lanza; solo ve el porcentaje. WhatsApp se abre en el equipo de la app, no aquí.
+        path: 'enviar',
+        canActivate: [exigir('envio.enviar')],
+        loadComponent: marco,
+        data: pantalla('/static/enviar.html', 'Enviar mensajes'),
+        title: 'Enviar mensajes | Ethos Send',
       },
       {
         path: 'estandarizacion',

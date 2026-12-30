@@ -27,11 +27,14 @@ _SOLICITANTE: Final[frozenset[str]] = frozenset(
         "campanas.ver",
         "campanas.crear",
         "envio.ver",
+        "envio.detalle",   # ver el envio numero por numero (resultados, cuentas, reporte del envio en curso)
     }
 )
 
-# Carga mensaje, adjuntos y contactos en el envio manual y lo lanza (prueba, iniciar, pausar, reanudar).
+# Carga mensaje, adjuntos y contactos en el envio manual y lo lanza (prueba, iniciar, detener, reanudar).
+# Solo ve el avance (porcentaje y totales), nunca el resultado numero por numero.
 # No gestiona cuentas de WhatsApp, exclusiones, plantillas ni configuracion; no ve campanas ni reportes.
+# Las pausas y limites los fija el servidor (ver PERFIL_OPERADOR en app.py), no el navegador del operador.
 _OPERADOR: Final[frozenset[str]] = frozenset({"envio.ver", "envio.enviar"})
 
 _APROBADOR: Final[frozenset[str]] = _SOLICITANTE | _OPERADOR | {

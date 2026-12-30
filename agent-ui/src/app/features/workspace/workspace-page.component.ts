@@ -19,6 +19,8 @@ import {
  *  guardia de su ruta en app.routes.ts; la comprobación que vale es la de la API. */
 interface EntradaMenu extends ShellNavItem {
   readonly permiso?: string;
+  /** Se oculta a quien ya tiene este permiso (tiene una entrada más completa). */
+  readonly salvoPermiso?: string;
 }
 
 interface GrupoMenu {
@@ -95,7 +97,8 @@ export class WorkspacePageComponent {
         { path: '/inicio', label: 'Inicio', icon: 'layout-dashboard' },
         { path: '/campanas', label: 'Campañas', icon: 'send', permiso: 'campanas.ver', exact: true },
         { path: '/campanas/nueva', label: 'Nueva campaña', icon: 'plus', permiso: 'campanas.crear' },
-        { path: '/envio', label: 'Envío manual', icon: 'upload', permiso: 'envio.ver' },
+        { path: '/envio', label: 'Envío manual', icon: 'upload', permiso: 'envio.detalle' },
+        { path: '/enviar', label: 'Enviar mensajes', icon: 'send', permiso: 'envio.enviar', salvoPermiso: 'envio.detalle' },
       ],
     },
     {
@@ -114,7 +117,11 @@ export class WorkspacePageComponent {
     this.menu
       .map((grupo) => ({
         ...grupo,
-        items: grupo.items.filter((item) => !item.permiso || this.auth.puede(item.permiso)),
+        items: grupo.items.filter(
+          (item) =>
+            (!item.permiso || this.auth.puede(item.permiso)) &&
+            !(item.salvoPermiso && this.auth.puede(item.salvoPermiso)),
+        ),
       }))
       .filter((grupo) => grupo.items.length > 0),
   );

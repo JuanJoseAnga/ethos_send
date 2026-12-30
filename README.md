@@ -69,10 +69,41 @@ La contraseña se pide por teclado y debe tener al menos 12 caracteres.
 
 | Rol | Puede |
 |---|---|
-| `solicitante` | Ver y crear campañas; ver el estado del envío |
-| `operador` | Solo envío manual; no puede vincular cuentas de WhatsApp |
-| `aprobador` | Lo de los dos anteriores, más vincular WhatsApp, aprobar campañas y ver reportes |
+| `solicitante` | Ver y crear campañas; ver el estado del envío número por número |
+| `operador` | Solo la pantalla **Enviar mensajes**: carga contactos, mensaje y adjuntos, lanza el envío y ve el porcentaje. No ve números ni resultados, no vincula WhatsApp y no elige pausas ni límites |
+| `aprobador` | Lo de los dos anteriores, más el envío manual completo, vincular WhatsApp, aprobar campañas y ver reportes |
 | `admin` | Todo, incluida la configuración y los usuarios |
+
+## Envío desde otro equipo (rol `operador`)
+
+La app corre en la Raspberry, y **WhatsApp Web solo se abre en la Raspberry**: el servidor maneja las ventanas
+de Chromium con Selenium en el escritorio de ese equipo. Quien entra desde otro computador o el teléfono no abre
+ninguna pestaña de WhatsApp; solo ve la pantalla de la app.
+
+1. **En la Raspberry, una vez:** entra con un `aprobador` o `admin`, ve a Envío manual → Cuentas → «Abrir / vincular»
+   y escanea el QR. La ventana se abre en la pantalla de la Raspberry y la sesión queda guardada.
+   La app tiene que correr dentro de la sesión de escritorio (`./servicio.sh` desde una terminal del escritorio,
+   o `./servicio.sh instalar`, que guarda el `DISPLAY` de esa sesión).
+2. **Crea el usuario del operador:**
+   `.venv/bin/python -m identidad.cli crear-usuario --email CORREO --nombre "Nombre" --rol operador`
+3. **El operador entra** con su correo y contraseña. Solo ve **Enviar mensajes** (`/enviar`): sube el archivo de contactos,
+   escribe el mensaje, agrega imágenes o PDF si hace falta y pulsa **Iniciar envío**. Ve una barra con el porcentaje,
+   cuántos salieron y cuántos fallaron. Puede detener su envío y reanudar uno pendiente.
+
+Lo que hace el servidor por el operador:
+
+- **Pausas y límites:** se ignoran los que mande su navegador. Se usan los de `envio_operador` en `datos/config.json`
+  (por defecto 8 a 20 s entre mensajes, pausa larga cada 10, 30 por hora y 200 por día por cuenta), sin modo rápido
+  ni programación, y con pausa automática si fallan más del 10 % de los primeros 20.
+- **Cuentas:** envía con todas las cuentas que tienen número vinculado (o con la cuenta 1 si ninguna lo tiene).
+- **Avance:** su pantalla lee `/api/progreso`, que da porcentaje y totales sin números ni nombres.
+  El detalle número por número (`/api/estado`) exige el permiso `envio.detalle`, que el operador no tiene.
+- **Campañas:** si la Raspberry está enviando una campaña aprobada, el operador solo ve que el equipo está ocupado
+  y no puede detenerla.
+- Si la cuenta de WhatsApp perdió la sesión, su pantalla le pide que avise a un aprobador para vincularla en la Raspberry.
+
+Para que el operador llegue a la app desde otro equipo, usa el túnel de Cloudflare de más abajo (o el túnel SSH).
+nginx y el firewall solo aceptan conexiones del propio equipo.
 
 ## Primer envío
 
@@ -116,6 +147,17 @@ ETHOS_PORT=5055 ./servicio.sh
 - La app levanta nginx al arrancar y se recupera de una caída.
 - Pruebas del backend y del front sobre el commit `157f2c6`, todas correctas.
 - `servicio.sh` en una copia limpia del repositorio, y los límites de nginx con ataques simulados.
+
+## Cambios del 30 de diciembre de 2026 (rama `feature/operador-envio-progreso`)
+
+| Archivo | Cambio |
+|---|---|
+| `identidad/permisos.py` | Nuevo permiso `envio.detalle` (solicitante, aprobador, admin). El operador sigue con `envio.ver` y `envio.enviar` |
+| `app.py` | `/api/progreso` (porcentaje y totales); `/api/estado` exige `envio.detalle`; pausas, límites y cuentas del operador las pone el servidor, también al reanudar y reintentar; el operador no puede detener una campaña |
+| `config.py` | Perfil `envio_operador` con las pausas y límites del operador |
+| `static/enviar.html` | Pantalla del operador: contactos, mensaje, adjuntos, prueba, iniciar, detener y barra de avance |
+| `agent-ui` | Ruta `/enviar` y su entrada en el menú y en Inicio; `/envio` exige `envio.detalle` |
+| `tests/` | Pruebas del operador (backend) y de los atajos de Inicio (front) |
 
 ## Qué no se sube a git
 

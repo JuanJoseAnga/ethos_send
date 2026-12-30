@@ -26,7 +26,7 @@ import config
 import navegador
 import sender
 from identidad import rutas as rutas_identidad, seguridad, servicio as identidad
-from identidad.seguridad import exigir
+from identidad.seguridad import exigir, solicitante_actual
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 UPLOADS = os.path.join(BASE, "uploads")
@@ -909,6 +909,62 @@ def api_borrar_adjunto(id_):
     return jsonify(ok=True)
 
 
+# ----------------------------------------------------------------- envio por un operador (sin gestion)
+# Quien tiene envio.enviar pero no envio.operar (rol operador) solo carga contactos, mensaje y adjuntos, y lanza.
+# Lo que protege las cuentas (pausas, limites, horario, modo rapido, navegador, programacion) lo decide el servidor:
+# el operador suele entrar desde otro equipo o el telefono, y su navegador no debe poder acelerar el envio.
+CLAVES_PROTECCION = ("delay_min", "delay_max", "larga_cada", "larga_min", "larga_max", "lim_hora", "lim_dia",
+                     "calentamiento", "horario", "h_ini", "h_fin", "rapido", "navegador", "programado", "tanda")
+
+
+def gestiona_envio():
+    return solicitante_actual().puede("envio.operar")
+
+
+def cuerpo_operador(d):
+    """El cuerpo que manda el operador, con la proteccion del servidor en lugar de la suya.
+    Sin `cuentas`, se envia con las cuentas que tienen un numero vinculado (o la cuenta 1 si ninguna lo tiene)."""
+    d = {k: v for k, v in (d or {}).items() if k not in CLAVES_PROTECCION}
+    d.update(config.leer().get("envio_operador") or {})
+    d.update(rapido=False, navegador="auto", programado="", tanda=TANDA_INICIAL)
+    if not d.get("cuentas"):
+        cuentas = leer_cuentas()
+        d["cuentas"] = [c["id"] for c in cuentas if c.get("telefono")] or [cuentas[0]["id"]]
+    return d
+
+
+CFG_PROTECCION = ("dmin", "dmax", "larga_cada", "larga_min", "larga_max", "lim_hora", "lim_dia", "horario",
+                  "h_ini", "h_fin", "calent", "rapido", "navegador", "tanda")
+
+
+def proteger_cfg(cfg):
+    """Para reanudar o reintentar como operador: la cola guardada pudo lanzarla otra persona en modo rapido."""
+    perfil = parsear_cfg(cuerpo_operador({"cuentas": cfg.get("cuentas")}))
+    return dict(cfg, **{k: perfil[k] for k in CFG_PROTECCION})
+
+
+def progreso_publico():
+    """Avance del envio sin datos de contactos: lo unico que ve quien no tiene envio.detalle.
+    Si lo que corre es una campana del workflow, solo se dice que el equipo esta ocupado."""
+    with lock:
+        e = {k: ESTADO[k] for k in ("fase", "total", "hechos", "espera", "info", "error", "campana", "pausa_tanda")}
+        conteo = {}
+        for r in ESTADO["resultados"]:
+            conteo[r["estado"]] = conteo.get(r["estado"], 0) + 1
+        sesion = any(c["fase"] == "esperando_login" for c in ESTADO["cuentas"].values())
+    if e["campana"]:
+        return {"fase": e["fase"], "ajeno": True}
+    total, hechos = e["total"] or 0, e["hechos"] or 0
+    return {
+        "fase": e["fase"], "ajeno": False, "total": total, "hechos": hechos,
+        "porcentaje": round(hechos * 100 / total) if total else 0,
+        "enviados": conteo.get("ENVIADO", 0), "errores": conteo.get("ERROR", 0),
+        "no_validos": conteo.get("NO_VALIDO", 0), "excluidos": conteo.get("EXCLUIDO", 0),
+        "espera": e["espera"], "info": e["info"], "error": e["error"], "pausa_tanda": e["pausa_tanda"],
+        "esperando_sesion": sesion,
+    }
+
+
 @app.post("/api/iniciar")
 @exigir("envio.enviar")
 def api_iniciar():
@@ -917,6 +973,8 @@ def api_iniciar():
     if config.leer().get("bloquear_envio_manual"):
         return jsonify(error="El envío manual está deshabilitado: usa una campaña aprobada en /campanas"), 403
     d = request.get_json(force=True)
+    if not gestiona_envio():
+        d = cuerpo_operador(d)
     cfg = parsear_cfg(d)
     cfg["campana"] = ""  # el envio libre nunca se hace pasar por una campana aprobada
     if not cfg["cuentas"]:
@@ -927,7 +985,8 @@ def api_iniciar():
     if not contactos:
         return jsonify(error="No hay contactos validos por enviar", omitidos=omitidos), 400
     iniciar_trabajo(contactos, cfg)
-    return jsonify(ok=True, total=len(contactos), omitidos=omitidos)
+    nombres = [c["nombre"] for c in cuentas_de_cfg(cfg)]
+    return jsonify(ok=True, total=len(contactos), omitidos=omitidos, cuentas=nombres)
 
 
 @app.post("/api/prueba")
@@ -941,6 +1000,8 @@ def api_prueba():
     numero = normalizar_numero(d.get("numero_prueba"), prefijo)
     if not numero_valido(numero):
         return jsonify(error="Numero de prueba invalido"), 400
+    if not gestiona_envio():
+        d = cuerpo_operador(d)
     cfg = parsear_cfg(d)
     cfg["campana"] = ""
     if not cfg["cuentas"]:
@@ -966,6 +1027,8 @@ def api_reintentar():
     if not contactos or not ULTIMA["cfg"]:
         return jsonify(error="No hay errores para reintentar"), 400
     cfg = dict(ULTIMA["cfg"], programado="")
+    if not gestiona_envio():
+        cfg = proteger_cfg(cfg)
     iniciar_trabajo(contactos, cfg)  # conserva cfg["campana"]: los reintentos de una campana siguen siendo suyos
     return jsonify(ok=True, total=len(contactos))
 
@@ -986,7 +1049,10 @@ def api_reanudar():
     cola = leer_json(F_COLA, None)
     if not cola or not cola.get("contactos"):
         return jsonify(error="No hay envio pendiente"), 400
-    iniciar_trabajo(cola["contactos"], cfg_reanudar(dict(cola["cfg"], campana="")))
+    cfg = cfg_reanudar(dict(cola["cfg"], campana=""))
+    if not gestiona_envio():
+        cfg = proteger_cfg(cfg)
+    iniciar_trabajo(cola["contactos"], cfg)
     return jsonify(ok=True, total=len(cola["contactos"]))
 
 
@@ -1001,15 +1067,27 @@ def api_descartar_cola():
 @app.post("/api/detener")
 @exigir("envio.enviar")
 def api_detener():
+    with lock:
+        campana = ESTADO["campana"]
+    if campana and ocupado() and not solicitante_actual().puede("campanas.aprobar"):
+        return jsonify(error="Lo que está en curso es una campaña aprobada: solo un aprobador puede detenerla"), 403
     DETENER.set()
     return jsonify(ok=True)
 
 
 @app.get("/api/estado")
-@exigir("envio.ver")
+@exigir("envio.detalle")
 def api_estado():
+    """Estado completo: cada contacto con su numero y resultado. El operador usa /api/progreso."""
     with lock:
         return jsonify(ESTADO)
+
+
+@app.get("/api/progreso")
+@exigir("envio.ver")
+def api_progreso():
+    """Porcentaje y totales del envio, sin numeros ni nombres: para la pantalla del operador."""
+    return jsonify(progreso_publico())
 
 
 # --- cuentas de envio
